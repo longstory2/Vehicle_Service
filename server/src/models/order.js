@@ -101,6 +101,10 @@ const orderSchema = new mongoose.Schema(
             enum: ["cash", "momo", "vnpay"],
             default: "cash",
         },
+        cashPaymentConfirmedAt: {
+            type: Date,
+            default: null,
+        },
         status: {
             type: String,
             enum: [

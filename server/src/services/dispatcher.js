@@ -1,6 +1,7 @@
 import Order from "../models/order.js";
 import Technician from "../models/Technician.js";
 import { getTechniciansHoldingOffer, rankTechnicians } from "./matching.js";
+import { expireTimedOutCustomerSelectedOffers } from "./orderOfferTimeout.js";
 
 // Chu kỳ quét của bộ ghép cặp
 const SWEEP_INTERVAL_MS = 10_000;
@@ -69,6 +70,7 @@ const sweep = async () => {
   if (sweeping) return; // lần quét trước chưa xong → bỏ lượt này
   sweeping = true;
   try {
+    await expireTimedOutCustomerSelectedOffers();
     const pendingOrders = await Order.find({ status: "PENDING", technicianId: null })
       .sort({ createdAt: 1 })
       .select("_id");

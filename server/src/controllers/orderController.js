@@ -1,6 +1,10 @@
 import mongoose from "mongoose";
 import Order from "../models/order.js";
 import { getTechniciansHoldingOffer, rankTechnicians } from "../services/matching.js";
+import {
+    expireTimedOutCustomerSelectedOffers,
+    TECHNICIAN_OFFER_TIMEOUT_MS,
+} from "../services/orderOfferTimeout.js";
 
 const readText = (value) =>
     typeof value === "string" ? value.trim() : "";
@@ -137,6 +141,7 @@ export const selectNextOrderTechnician = async (req, res) => {
         });
     }
 
+    await expireTimedOutCustomerSelectedOffers(id);
     const order = await Order.findOne({
         _id: id,
         customerId: req.user._id,
@@ -151,10 +156,10 @@ export const selectNextOrderTechnician = async (req, res) => {
     }
 
     const lastOffer = order.offers.at(-1);
-    if (!lastOffer || lastOffer.response !== "REJECTED") {
+    if (!lastOffer || !["REJECTED", "EXPIRED"].includes(lastOffer.response)) {
         return res.status(409).json({
             success: false,
-            message: "Chỉ có thể chọn kỹ thuật viên khác sau khi người trước từ chối",
+            message: "Chỉ có thể chọn kỹ thuật viên khác sau khi người trước từ chối hoặc hết thời gian xác nhận",
         });
     }
 
@@ -271,7 +276,7 @@ export const getOrderById = async (req, res) => {
         });
     }
 
-    const order = await Order.findById(id)
+    let order = await Order.findById(id)
         .populate("technicianId", "fullName phone")
         .populate("offers.technicianId", "fullName")
         .populate("customerId", "fullName phone")
@@ -295,6 +300,14 @@ export const getOrderById = async (req, res) => {
             success: false,
             message: "Không tìm thấy đơn hàng",
         });
+    }
+
+    if (isCustomer && await expireTimedOutCustomerSelectedOffers(id)) {
+        order = await Order.findById(id)
+            .populate("technicianId", "fullName phone")
+            .populate("offers.technicianId", "fullName")
+            .populate("customerId", "fullName phone")
+            .lean();
     }
 
     if (!isCustomer) delete order.candidateTechnicians;
@@ -633,22 +646,45 @@ const saveRating = async ({ id, userId, field, score, comment }) => {
         return { error: { status: 400, message: "Điểm đánh giá phải từ 1 đến 5" } };
     }
 
+    const filter = {
+        _id: id,
+        status: "COMPLETED",
+        [field === "customerRating" ? "customerId" : "technicianId"]: userId,
+        [`${field}.score`]: null,
+    };
+    if (field === "technicianRating" || field === "customerRating") {
+        filter.$or = [
+            { paymentMethod: { $ne: "cash" } },
+            { cashPaymentConfirmedAt: { $ne: null } },
+        ];
+    }
+
     const update = {
         [`${field}.score`]: score,
         [`${field}.comment`]: comment.trim().slice(0, 1000),
     };
     const order = await Order.findOneAndUpdate(
-        {
-            _id: id,
-            status: "COMPLETED",
-            [field === "customerRating" ? "customerId" : "technicianId"]: userId,
-            [`${field}.score`]: null,
-        },
+        filter,
         { $set: update },
         { returnDocument: "after" }
     );
 
     if (!order) {
+        if (field === "technicianRating" || field === "customerRating") {
+            const assignedOrder = await Order.findOne({
+                _id: id,
+                status: "COMPLETED",
+                [field === "customerRating" ? "customerId" : "technicianId"]: userId,
+            }).select("paymentMethod cashPaymentConfirmedAt").lean();
+            if (assignedOrder?.paymentMethod === "cash" && !assignedOrder.cashPaymentConfirmedAt) {
+                return {
+                    error: {
+                        status: 409,
+                        message: "Kỹ thuật viên cần xác nhận đã nhận tiền mặt trước khi gửi đánh giá",
+                    },
+                };
+            }
+        }
         return { error: { status: 409, message: "Đơn chưa hoàn thành hoặc đã được đánh giá" } };
     }
 
@@ -689,6 +725,60 @@ export const rateCustomer = async (req, res) => {
     res.json({ success: true, data: result.order });
 };
 
+export const confirmCashPayment = async (req, res) => {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+        return res.status(400).json({
+            success: false,
+            message: "Mã đơn hàng không hợp lệ",
+        });
+    }
+
+    let order = await Order.findOneAndUpdate(
+        {
+            _id: id,
+            technicianId: req.user._id,
+            status: "COMPLETED",
+            paymentMethod: "cash",
+            cashPaymentConfirmedAt: null,
+        },
+        { $set: { cashPaymentConfirmedAt: new Date() } },
+        { returnDocument: "after" },
+    ).populate("customerId", "fullName phone");
+
+    if (!order) {
+        order = await Order.findOne({
+            _id: id,
+            technicianId: req.user._id,
+        }).populate("customerId", "fullName phone");
+        if (!order) {
+            return res.status(404).json({
+                success: false,
+                message: "Không tìm thấy đơn hàng được giao cho bạn",
+            });
+        }
+        if (order.status !== "COMPLETED") {
+            return res.status(409).json({
+                success: false,
+                message: "Chỉ có thể xác nhận thanh toán sau khi đơn hoàn thành",
+            });
+        }
+        if (order.paymentMethod !== "cash") {
+            return res.status(409).json({
+                success: false,
+                message: "Đơn hàng này không sử dụng phương thức tiền mặt",
+            });
+        }
+    }
+
+    res.json({
+        success: true,
+        message: "Đã xác nhận nhận thanh toán tiền mặt",
+        data: order,
+    });
+};
+
 export const acceptOrder = async (req, res) => {
     if (req.user.isAcceptingOrders === false) {
         return res.status(403).json({
@@ -706,11 +796,24 @@ export const acceptOrder = async (req, res) => {
         });
     }
 
+    const offerDeadline = new Date(Date.now() - TECHNICIAN_OFFER_TIMEOUT_MS);
     const order = await Order.findOneAndUpdate(
         {
             _id: id,
             status: "PENDING",
             technicianId: null,
+            $or: [
+                { customerSelectedTechnician: { $ne: true } },
+                {
+                    offers: {
+                        $elemMatch: {
+                            technicianId: req.user._id,
+                            response: "PENDING",
+                            offeredAt: { $gt: offerDeadline },
+                        },
+                    },
+                },
+            ],
             offers: {
                 $elemMatch: {
                     technicianId: req.user._id,
@@ -754,11 +857,24 @@ export const rejectOrder = async (req, res) => {
         });
     }
 
+    const offerDeadline = new Date(Date.now() - TECHNICIAN_OFFER_TIMEOUT_MS);
     const order = await Order.findOneAndUpdate(
         {
             _id: id,
             status: "PENDING",
             technicianId: null,
+            $or: [
+                { customerSelectedTechnician: { $ne: true } },
+                {
+                    offers: {
+                        $elemMatch: {
+                            technicianId: req.user._id,
+                            response: "PENDING",
+                            offeredAt: { $gt: offerDeadline },
+                        },
+                    },
+                },
+            ],
             offers: {
                 $elemMatch: {
                     technicianId: req.user._id,
