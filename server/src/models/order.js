@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-
+import { emitOrderChanged } from "../services/realtime.js";
 const orderSchema = new mongoose.Schema(
     {
         customerId: {
@@ -139,8 +139,16 @@ const orderSchema = new mongoose.Schema(
             default: null,
         },
     },
-    { timestamps: true }
+     { timestamps: true }
 );
+
+// Mỗi khi một đơn được tạo hoặc sửa → báo thời gian thực cho người liên quan
+// Bắt được: Order.create(), order.save(), Order.findOneAndUpdate()
+// Phải đặt TRƯỚC mongoose.model(): hook thêm sau khi tạo model sẽ không chạy
+orderSchema.post("save", (doc) => emitOrderChanged(doc));
+orderSchema.post("findOneAndUpdate", (doc) => {
+  if (doc) emitOrderChanged(doc); // doc = null khi không có đơn nào khớp điều kiện
+});
 
 const Order = mongoose.model("Order", orderSchema);
 
