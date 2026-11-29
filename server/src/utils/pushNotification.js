@@ -56,3 +56,17 @@ export const sendPushToUser = async (userId, { title, body, data = {}, ttlSecond
     return false;
   }
 };
+
+// Báo cho kỹ thuật viên có đơn mới đang chờ mình (dùng chung cho mọi nơi tạo offer)
+// distanceKm: khoảng cách từ kỹ thuật viên tới khách, có thể không có
+export const notifyNewOffer = (order, technicianId, distanceKm) => {
+  const { serviceName, vehicleType } = order.serviceDetails || {};
+  const distance = Number.isFinite(distanceKm) ? `, cách ${distanceKm.toFixed(1)} km` : "";
+  // Không await: API trả lời ngay, không chờ Expo
+  sendPushToUser(technicianId, {
+    title: "Có đơn mới đang chờ bạn",
+    body: `${serviceName || "Dịch vụ"}${vehicleType ? ` (${vehicleType})` : ""}${distance} - ${order.address}`,
+    data: { type: "NEW_OFFER", orderId: String(order._id) },
+    ttlSeconds: 600, // quá 10 phút mà máy chưa nhận được thì bỏ
+  });
+};
