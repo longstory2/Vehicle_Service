@@ -1,8 +1,13 @@
 import Order from "../models/order.js";
 import Technician from "../models/Technician.js";
 import { getTechniciansHoldingOffer, rankTechnicians } from "./matching.js";
+<<<<<<< HEAD
 import { expireTimedOutCustomerSelectedOffers } from "./orderOfferTimeout.js";
 
+=======
+import { notifyNewOffer } from "../utils/pushNotification.js";
+import { emitOrderChanged } from "./realtime.js";
+>>>>>>> 7985b8ba62bdf1568420ddecb6a89e27c239c2b6
 // Chu kỳ quét của bộ ghép cặp
 const SWEEP_INTERVAL_MS = 10_000;
 
@@ -61,6 +66,8 @@ export const dispatchOrder = async (orderId) => {
   if (result.modifiedCount === 0) return null;
 
   console.log(`[Ghép cặp] Đơn ${order._id} → ${best.fullName} (score ${best.score})`);
+  notifyNewOffer(order, best.technicianId, best.distanceKm); // báo cho kỹ thuật viên
+    emitOrderChanged(await Order.findById(order._id)); // updateOne không chạy hook → báo bằng tay
   return best;
 };
 
