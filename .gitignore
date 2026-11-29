@@ -6,3 +6,6 @@ node_modules/
 
 # File build
 dist/
+
+# Thư mục cấu hình cục bộ do Expo tự sinh
+.expo/

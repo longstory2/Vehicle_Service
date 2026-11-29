@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Order from "../models/order.js";
 import { getTechniciansHoldingOffer, rankTechnicians } from "../services/matching.js";
+import { notifyNewOffer, sendPushToUser } from "../utils/pushNotification.js";
 
 const readText = (value) =>
     typeof value === "string" ? value.trim() : "";
@@ -117,6 +118,8 @@ export const createOrder = async (req, res) => {
             response: "PENDING",
         }],
     });
+    // Báo cho kỹ thuật viên khách vừa chọn
+    notifyNewOffer(order, selectedTechnician.technicianId, selectedTechnician.distanceKm);
     await order.populate("offers.technicianId", "fullName");
 
     res.status(201).json({
@@ -211,6 +214,9 @@ export const selectNextOrderTechnician = async (req, res) => {
             message: "Đơn vừa được cập nhật. Vui lòng tải lại trạng thái đơn.",
         });
     }
+
+    // Báo cho kỹ thuật viên khách vừa chọn lại
+    notifyNewOffer(updatedOrder, selectedTechnicianId, selectedCandidate.distanceKm);
 
     res.json({
         success: true,
@@ -736,6 +742,13 @@ export const acceptOrder = async (req, res) => {
         });
     }
 
+    // Báo cho khách: đã có kỹ thuật viên nhận đơn (customerId đã được populate ở trên)
+    sendPushToUser(order.customerId._id, {
+        title: "Kỹ thuật viên đã nhận đơn",
+        body: `${req.user.fullName} đang chuẩn bị đến ${order.address}`,
+        data: { type: "ORDER_ACCEPTED", orderId: String(order._id) },
+    });
+
     res.json({
         success: true,
         message: "Bạn đã nhận đơn hàng",
@@ -776,6 +789,13 @@ export const rejectOrder = async (req, res) => {
             message: "Đơn không còn khả dụng",
         });
     }
+
+    // Báo cho khách để chọn kỹ thuật viên khác trong danh sách
+    sendPushToUser(order.customerId, {
+        title: "Kỹ thuật viên đã từ chối đơn",
+        body: "Mở ứng dụng để chọn kỹ thuật viên khác",
+        data: { type: "OFFER_REJECTED", orderId: String(order._id) },
+    });
 
     res.json({
         success: true,
