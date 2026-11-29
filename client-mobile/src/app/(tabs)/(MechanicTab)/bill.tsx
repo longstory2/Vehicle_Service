@@ -20,6 +20,7 @@ type Order = {
     totalPrice?: number;
     completedAt?: string | null;
     paymentMethod: string;
+    cashPaymentConfirmedAt?: string | null;
     serviceDetails: {
         category?: string;
         serviceName?: string;
@@ -48,6 +49,7 @@ const Bill = () => {
     const [rating, setRating] = useState(5);
     const [review, setReview] = useState("");
     const [submittingRating, setSubmittingRating] = useState(false);
+    const [confirmingCashPayment, setConfirmingCashPayment] = useState(false);
 
     useEffect(() => {
         let active = true;
@@ -96,6 +98,39 @@ const Bill = () => {
         }
     };
 
+    const saveCashPaymentConfirmation = async () => {
+        if (!order || confirmingCashPayment) return;
+        setConfirmingCashPayment(true);
+        try {
+            const updated = await apiRequest<Order>(`/orders/${order._id}/confirm-cash-payment`, {
+                method: "PUT",
+            });
+            setOrder(updated);
+            Alert.alert("Đã xác nhận", "Bạn đã xác nhận nhận đủ tiền mặt từ khách hàng.");
+        } catch (confirmError) {
+            Alert.alert(
+                "Không xác nhận được thanh toán",
+                confirmError instanceof Error ? confirmError.message : "Vui lòng thử lại.",
+            );
+        } finally {
+            setConfirmingCashPayment(false);
+        }
+    };
+
+    const confirmCashPayment = () => {
+        Alert.alert(
+            "Xác nhận thanh toán tiền mặt",
+            "Bạn xác nhận đã nhận đủ tiền mặt từ khách hàng cho đơn hàng này?",
+            [
+                { text: "Chưa nhận đủ", style: "cancel" },
+                {
+                    text: "Đã nhận đủ",
+                    onPress: () => void saveCashPaymentConfirmation(),
+                },
+            ],
+        );
+    };
+
     if (!orderId) {
         return (
             <SafeAreaView className="flex-1 items-center justify-center gap-3 p-5">
@@ -131,6 +166,7 @@ const Bill = () => {
 
     const serviceName = order.serviceDetails.serviceName || order.serviceDetails.category || "Dịch vụ sửa xe";
     const total = order.totalPrice ?? order.estimatedPrice;
+    const canShowRating = order.paymentMethod !== "cash" || Boolean(order.cashPaymentConfirmedAt);
 
     return (
         <SafeAreaView edges={["top"]} className="flex-1 bg-[#f5f5f5]">
@@ -187,57 +223,77 @@ const Bill = () => {
                             Thời gian hoàn thành: {new Date(order.completedAt).toLocaleString("vi-VN")}
                         </Text>
                     ) : null}
-                </View>
-
-                <View className="gap-2.5 rounded-xl bg-white p-4">
-                    <Text className="text-lg font-bold text-[#111111]">Đánh giá khách hàng</Text>
-                    {order.technicianRating?.score ? (
+                    {order.paymentMethod === "cash" ? (
                         <>
-                            <Text className="text-[15px] text-[#444444]">Bạn đã đánh giá {order.technicianRating.score}/5 sao.</Text>
-                            {order.technicianRating.comment ? (
-                                <Text className="text-[15px] text-[#444444]">Nhận xét: {order.technicianRating.comment}</Text>
+                            <Text className="text-[15px] text-[#444444]">
+                                Trạng thái thanh toán: {order.cashPaymentConfirmedAt ? "Đã xác nhận nhận tiền mặt" : "Chưa xác nhận nhận tiền mặt"}
+                            </Text>
+                            {order.status === "COMPLETED" && !order.cashPaymentConfirmedAt ? (
+                                <Pressable
+                                    accessibilityRole="button"
+                                    disabled={confirmingCashPayment}
+                                    onPress={confirmCashPayment}
+                                    className={`items-center rounded-[10px] p-3.5 ${confirmingCashPayment ? "bg-[#b8d5f3]" : "bg-[#80b5f8]"}`}
+                                >
+                                    <Text className="text-base font-bold text-[#111111]">
+                                        {confirmingCashPayment ? "Đang xác nhận..." : "Xác nhận đã nhận tiền mặt"}
+                                    </Text>
+                                </Pressable>
                             ) : null}
                         </>
-                    ) : order.status !== "COMPLETED" ? (
-                        <Text className="text-[15px] text-[#444444]">Bạn có thể đánh giá sau khi đơn hoàn thành.</Text>
-                    ) : (
-                        <>
-                            <View className="flex-row justify-center gap-2">
-                                {Array.from({ length: 5 }, (_, index) => {
-                                    const score = index + 1;
-                                    return (
-                                        <Pressable
-                                            key={score}
-                                            accessibilityRole="button"
-                                            accessibilityLabel={`${score} sao`}
-                                            onPress={() => setRating(score)}
-                                        >
-                                            <Text className={`text-4xl ${score <= rating ? "text-[#ffb900]" : "text-[#999999]"}`}>★</Text>
-                                        </Pressable>
-                                    );
-                                })}
-                            </View>
-                            <TextInput
-                                accessibilityLabel="Nhận xét về dịch vụ"
-                                value={review}
-                                onChangeText={setReview}
-                                placeholder="Nhận xét (không bắt buộc)"
-                                multiline
-                                className="min-h-[100px] rounded-[10px] border border-[#d0d5dd] p-3"
-                            />
-                            <Pressable
-                                accessibilityRole="button"
-                                disabled={submittingRating}
-                                onPress={() => void submitRating()}
-                                className="items-center rounded-[10px] bg-[#80b5f8] p-3.5"
-                            >
-                                <Text className="text-base font-bold text-[#111111]">
-                                    {submittingRating ? "Đang gửi..." : "Gửi đánh giá"}
-                                </Text>
-                            </Pressable>
-                        </>
-                    )}
+                    ) : null}
                 </View>
+                {canShowRating ? (
+                    <View className="gap-2.5 rounded-xl bg-white p-4">
+                        <Text className="text-lg font-bold text-[#111111]">Đánh giá khách hàng</Text>
+                        {order.technicianRating?.score ? (
+                            <>
+                                <Text className="text-[15px] text-[#444444]">Bạn đã đánh giá {order.technicianRating.score}/5 sao.</Text>
+                                {order.technicianRating.comment ? (
+                                    <Text className="text-[15px] text-[#444444]">Nhận xét: {order.technicianRating.comment}</Text>
+                                ) : null}
+                            </>
+                        ) : order.status !== "COMPLETED" ? (
+                            <Text className="text-[15px] text-[#444444]">Bạn có thể đánh giá sau khi đơn hoàn thành.</Text>
+                        ) : (
+                            <>
+                                <View className="flex-row justify-center gap-2">
+                                    {Array.from({ length: 5 }, (_, index) => {
+                                        const score = index + 1;
+                                        return (
+                                            <Pressable
+                                                key={score}
+                                                accessibilityRole="button"
+                                                accessibilityLabel={`${score} sao`}
+                                                onPress={() => setRating(score)}
+                                            >
+                                                <Text className={`text-4xl ${score <= rating ? "text-[#ffb900]" : "text-[#999999]"}`}>★</Text>
+                                            </Pressable>
+                                        );
+                                    })}
+                                </View>
+                                <TextInput
+                                    accessibilityLabel="Nhận xét về dịch vụ"
+                                    value={review}
+                                    onChangeText={setReview}
+                                    placeholder="Nhận xét (không bắt buộc)"
+                                    multiline
+                                    className="min-h-[100px] rounded-[10px] border border-[#d0d5dd] p-3"
+                                />
+                                <Pressable
+                                    accessibilityRole="button"
+                                    disabled={submittingRating}
+                                    onPress={() => void submitRating()}
+                                    className="items-center rounded-[10px] bg-[#80b5f8] p-3.5"
+                                >
+                                    <Text className="text-base font-bold text-[#111111]">
+                                        {submittingRating ? "Đang gửi..." : "Gửi đánh giá"}
+                                    </Text>
+                                </Pressable>
+                            </>
+                        )}
+                    </View>
+                ) : null}
             </ScrollView>
         </SafeAreaView>
     );

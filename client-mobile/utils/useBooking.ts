@@ -95,7 +95,7 @@ export const useBooking = (details: BookingDetails) => {
     const [selectedTechnicianId, setSelectedTechnicianId] = useState<string | null>(null);
     const [isCandidateModalVisible, setIsCandidateModalVisible] = useState(false);
     const submissionInProgress = useRef(false);
-    const handledRejectionKey = useRef<string | null>(null);
+    const handledOfferResolutionKey = useRef<string | null>(null);
     const [activeOrder, setActiveOrder] = useState<ActiveOrder | null>(null);
     const [isSheetExpanded, setIsSheetExpanded] = useState(false);
     const [trackingError, setTrackingError] = useState("");
@@ -252,10 +252,13 @@ export const useBooking = (details: BookingDetails) => {
                     setTrackingError("");
 
                     const latestOffer = latest.offers?.at(-1);
-                    if (latest.status === "PENDING" && latestOffer?.response === "REJECTED") {
-                        const rejectionKey = `${latest._id}:${latest.offers?.length ?? 0}`;
-                        if (handledRejectionKey.current !== rejectionKey) {
-                            handledRejectionKey.current = rejectionKey;
+                    if (
+                        latest.status === "PENDING"
+                        && (latestOffer?.response === "REJECTED" || latestOffer?.response === "EXPIRED")
+                    ) {
+                        const resolutionKey = `${latest._id}:${latest.offers?.length ?? 0}:${latestOffer.response}`;
+                        if (handledOfferResolutionKey.current !== resolutionKey) {
+                            handledOfferResolutionKey.current = resolutionKey;
                             const offeredIds = new Set(
                                 latest.offers?.map((offer) =>
                                     typeof offer.technicianId === "string"
@@ -273,7 +276,9 @@ export const useBooking = (details: BookingDetails) => {
                             } else {
                                 Alert.alert(
                                     "Không còn kỹ thuật viên",
-                                    "Các kỹ thuật viên phù hợp đã từ chối hoặc không còn khả dụng. Bạn có thể hủy đơn và thử đặt lại.",
+                                    latestOffer.response === "EXPIRED"
+                                        ? "Kỹ thuật viên đã hết thời gian xác nhận và không còn người phù hợp để chọn. Bạn có thể hủy đơn và thử đặt lại."
+                                        : "Các kỹ thuật viên phù hợp đã từ chối hoặc không còn khả dụng. Bạn có thể hủy đơn và thử đặt lại.",
                                 );
                             }
                         }

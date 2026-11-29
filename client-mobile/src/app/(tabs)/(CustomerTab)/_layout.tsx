@@ -1,52 +1,49 @@
-import { Tabs } from "expo-router";
+import { Stack, Tabs } from "expo-router";
 
 const TabLayout = () => (
-    <Tabs
+    <Stack
         screenOptions={{
             headerShown: false,
         }}
-        tabBar={() => null}
     >
-        <Tabs.Screen
+        <Stack.Screen
             name="home"
             options={{
                 title: "Trang chủ",
             }}
         />
-        <Tabs.Screen
+        <Stack.Screen
             name="service"
             options={{
                 title: "Dịch vụ",
             }}
         />
-        <Tabs.Screen
+        <Stack.Screen
             name="history"
             options={{
                 title: "Lịch sử",
             }}
         />
-        <Tabs.Screen
+        <Stack.Screen
             name="account"
             options={{
                 title: "Tài khoản",
             }}
         />
 
-        <Tabs.Screen
+        <Stack.Screen
             name="book"
             options={{
                 title: "Đơn đặt",
-                tabBarStyle: { display: "none" },
             }}
         />
-        <Tabs.Screen
+        <Stack.Screen
             name="bill"
             options={{
                 title: "Hóa đơn",
-                tabBarStyle: { display: "none" },
             }}
         />
-    </Tabs>
+    </Stack>
 );
 
 export default TabLayout;

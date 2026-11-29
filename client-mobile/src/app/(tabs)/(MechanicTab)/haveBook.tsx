@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
@@ -32,6 +32,12 @@ type Order = {
     address: string;
     estimatedPrice: number;
     createdAt: string;
+    customerSelectedTechnician?: boolean;
+    offers?: {
+        technicianId: string;
+        offeredAt: string;
+        response: "PENDING" | "ACCEPTED" | "REJECTED" | "EXPIRED";
+    }[];
 };
 
 const HaveBookScreen = () => {
@@ -44,8 +50,14 @@ const HaveBookScreen = () => {
     const [refreshing, setRefreshing] = useState(false);
     const [workingId, setWorkingId] = useState<string | null>(null);
     const [errorMessage, setErrorMessage] = useState("");
+    const [currentTime, setCurrentTime] = useState(0);
 
     const loading = useRef(false);
+
+    useEffect(() => {
+        const timer = setInterval(() => setCurrentTime(Date.now()), 1000);
+        return () => clearInterval(timer);
+    }, []);
 
     const loadOrders = useCallback(
         async () => {
@@ -170,6 +182,14 @@ const HaveBookScreen = () => {
                 renderItem={({ item }) => {
                     const details = item.serviceDetails;
                     const isWorking = workingId === item._id;
+                    const pendingOffer = item.offers?.find((offer) => offer.response === "PENDING");
+                    const offerExpiresAt = pendingOffer
+                        ? Date.parse(pendingOffer.offeredAt) + 60_000
+                        : 0;
+                    const remainingSeconds = currentTime > 0 && item.customerSelectedTechnician && pendingOffer
+                        ? Math.max(0, Math.ceil((offerExpiresAt - currentTime) / 1000))
+                        : null;
+                    const offerExpired = remainingSeconds === 0;
 
                     return (
                         <View
@@ -196,6 +216,7 @@ const HaveBookScreen = () => {
                             <Text>
                                 Thời gian đặt: {new Date(item.createdAt).toLocaleString("vi-VN")}
                             </Text>
+
                             <Text>Địa chỉ: {item.address}</Text>
 
                             {details.vehicleType || details.vehicleMake ? (
@@ -214,11 +235,17 @@ const HaveBookScreen = () => {
                             <Text className="font-bold">
                                 Ước tính: {item.estimatedPrice.toLocaleString("vi-VN")} VND
                             </Text>
-
+                            {remainingSeconds !== null ? (
+                                <Text className={offerExpired ? "font-bold text-[#b42318]" : "font-semibold text-[#b54708]"}>
+                                    {offerExpired
+                                        ? "Đã hết thời gian xác nhận"
+                                        : `Vui lòng phản hồi trong ${remainingSeconds} giây`}
+                                </Text>
+                            ) : null}
                             <View className="mt-1 flex-row gap-2.5">
                                 <Pressable
                                     accessibilityRole="button"
-                                    disabled={isWorking}
+                                    disabled={isWorking || offerExpired}
                                     onPress={() => void rejectOrder(item._id)}
                                     className="min-h-11 flex-1 items-center justify-center rounded-lg bg-[#b42318]"
                                 >
@@ -227,7 +254,7 @@ const HaveBookScreen = () => {
 
                                 <Pressable
                                     accessibilityRole="button"
-                                    disabled={isWorking}
+                                    disabled={isWorking || offerExpired}
                                     onPress={() => void acceptOrder(item._id)}
                                     className="min-h-11 flex-1 items-center justify-center rounded-lg bg-[#16835d]"
                                 >
