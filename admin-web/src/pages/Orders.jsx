@@ -19,6 +19,7 @@ import {
 import adminApi from "../api/adminApi";
 import OrderStatusChip from "../components/OrderStatusChip";
 import OrderDetailDialog from "../components/OrderDetailDialog";
+import useOrderUpdates from "../hooks/useOrderUpdates";
 import { ORDER_STATUS, formatPrice, formatDateTime, shortOrderId } from "../utils/orderFormat";
 
 export default function Orders() {
@@ -71,6 +72,15 @@ export default function Orders() {
   useEffect(() => {
     loadOrders();
   }, [loadOrders]);
+    // Thời gian thực: có đơn mới hoặc đơn đổi trạng thái → tải lại trang hiện tại
+  // Bỏ qua khi chỉ là vị trí kỹ thuật viên của một đơn đang hiển thị (trạng thái không đổi)
+  useOrderUpdates((events) => {
+    const needReload = events.some((event) => {
+      const shown = orders.find((order) => order._id === event.orderId);
+      return !shown || shown.status !== event.status;
+    });
+    if (needReload) loadOrders();
+  });
 
   return (
     <Box>
