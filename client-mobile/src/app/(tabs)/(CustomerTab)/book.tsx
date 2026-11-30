@@ -113,7 +113,8 @@ const BookScreen = () => {
     if (activeOrder) {
         const pendingOffer = activeOrder.offers?.find((offer) => offer.response === "PENDING");
         const selectedOffer = pendingOffer ?? activeOrder.offers?.at(-1);
-        const needsTechnicianReselection = selectedOffer?.response === "REJECTED";
+        const needsTechnicianReselection =
+            selectedOffer?.response === "REJECTED" || selectedOffer?.response === "EXPIRED";
         const offeredTechnician =
             selectedOffer && typeof selectedOffer.technicianId === "object"
                 ? selectedOffer.technicianId
@@ -121,9 +122,11 @@ const BookScreen = () => {
         const orderStatusText = {
             PENDING: selectedOffer?.response === "REJECTED"
                 ? "Kỹ thuật viên đã từ chối đơn"
-                : offeredTechnician?.fullName
-                    ? `Đang chờ ${offeredTechnician.fullName} xác nhận`
-                    : "Đang chờ kỹ thuật viên xác nhận",
+                : selectedOffer?.response === "EXPIRED"
+                    ? "Kỹ thuật viên đã hết thời gian xác nhận"
+                    : offeredTechnician?.fullName
+                        ? `Đang chờ ${offeredTechnician.fullName} xác nhận`
+                        : "Đang chờ kỹ thuật viên xác nhận",
             ACCEPTED: "Kỹ thuật viên đã xác nhận đơn",
             ARRIVED: "Kỹ thuật viên đã đến vị trí của bạn",
             INSPECTING: "Đang kiểm tra",
@@ -183,13 +186,7 @@ const BookScreen = () => {
                             <View className="flex-row items-start justify-between">
                                 <View className="flex-1 pr-3">
                                     <Text className="text-[21px] font-bold text-[#111111]">{orderStatusText}</Text>
-                                    {/* <Text numberOfLines={1} className="mt-1 text-sm text-[#555555]">
-                                        {activeOrder.technicianLocation
-                                            ? "Vị trí hiện tại của kỹ thuật viên trên bản đồ"
-                                            : "Đang chờ vị trí của kỹ thuật viên"}
-                                    </Text> */}
                                 </View>
-                                {/* <Text className="pt-1 text-base text-[#18aef5]">2 phút</Text> */}
                             </View>
                             <Text numberOfLines={1} className="mt-3 text-sm text-[#555555]">
                                 {activeOrder.address}
@@ -212,7 +209,9 @@ const BookScreen = () => {
                                     <Text className="ml-3 text-[15px] text-[#555555]">
                                         {selectedOffer?.response === "REJECTED"
                                             ? `${offeredTechnician.fullName} đã từ chối đơn`
-                                            : `Đang chờ ${offeredTechnician.fullName} xác nhận`}
+                                            : selectedOffer?.response === "EXPIRED"
+                                                ? `${offeredTechnician.fullName} đã hết thời gian xác nhận`
+                                                : `Đang chờ ${offeredTechnician.fullName} xác nhận`}
                                     </Text>
                                 </View>
                             ) : (
@@ -628,8 +627,8 @@ const TechnicianSelectionModal = ({
                             }}
                             onPress={() => onSelect(candidate.technicianId)}
                             className={`mb-3 rounded-2xl border p-4 ${selectedTechnicianId === candidate.technicianId
-                                    ? "border-[#16835d] bg-[#eaf7f0]"
-                                    : "border-[#e3e8ed] bg-[#f9fbfc]"
+                                ? "border-[#16835d] bg-[#eaf7f0]"
+                                : "border-[#e3e8ed] bg-[#f9fbfc]"
                                 }`}
                         >
                             <View className="flex-row items-start justify-between">
