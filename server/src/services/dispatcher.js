@@ -1,13 +1,12 @@
 import Order from "../models/order.js";
 import Technician from "../models/Technician.js";
 import { getTechniciansHoldingOffer, rankTechnicians } from "./matching.js";
-<<<<<<< HEAD
+
 import { expireTimedOutCustomerSelectedOffers } from "./orderOfferTimeout.js";
 
-=======
+
 import { notifyNewOffer } from "../utils/pushNotification.js";
 import { emitOrderChanged } from "./realtime.js";
->>>>>>> 7985b8ba62bdf1568420ddecb6a89e27c239c2b6
 // Chu kỳ quét của bộ ghép cặp
 const SWEEP_INTERVAL_MS = 10_000;
 
