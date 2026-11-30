@@ -21,6 +21,7 @@ import {
 } from "@mui/material";
 import adminApi from "../api/adminApi";
 import OrderStatusChip from "./OrderStatusChip";
+import useOrderUpdates from "../hooks/useOrderUpdates";
 import CandidateRanking from "./CandidateRanking";
 import {
   formatPrice,
@@ -64,7 +65,15 @@ export default function OrderDetailDialog({ orderId, onClose, onCancelled }) {
       .getOrder(orderId)
       .then((res) => setOrder(res.data.data))
       .catch((err) => setError(err.response?.data?.message || "Không tải được chi tiết đơn"));
-  }, [orderId]);
+  }, [orderId])
+    // Thời gian thực: đơn đang mở vừa thay đổi (kỹ thuật viên nhận, cập nhật tiến độ...) → tải lại chi tiết
+  useOrderUpdates((events) => {
+    if (!orderId || !events.some((event) => event.orderId === orderId)) return;
+    adminApi
+      .getOrder(orderId)
+      .then((res) => setOrder(res.data.data))
+      .catch(() => {}); // lỗi mạng thoáng qua → giữ dữ liệu đang hiển thị
+  });;
 
   // Admin hủy đơn: hỏi xác nhận trước
   const handleCancel = async () => {

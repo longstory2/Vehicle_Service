@@ -1,14 +1,13 @@
 import mongoose from "mongoose";
 import Order from "../models/order.js";
 import { getTechniciansHoldingOffer, rankTechnicians } from "../services/matching.js";
-<<<<<<< HEAD
+
 import {
     expireTimedOutCustomerSelectedOffers,
     TECHNICIAN_OFFER_TIMEOUT_MS,
 } from "../services/orderOfferTimeout.js";
-=======
+
 import { notifyNewOffer, sendPushToUser } from "../utils/pushNotification.js";
->>>>>>> 7985b8ba62bdf1568420ddecb6a89e27c239c2b6
 
 const readText = (value) =>
     typeof value === "string" ? value.trim() : "";

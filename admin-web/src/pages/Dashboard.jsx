@@ -1,3 +1,4 @@
+import useOrderUpdates from "../hooks/useOrderUpdates";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -91,12 +92,15 @@ export default function Dashboard() {
     }
   }, [days]);
 
-  // Tải khi mở trang / đổi khoảng ngày, và tự làm mới mỗi 60 giây (tiện khi demo)
+    // Tải khi mở trang / đổi khoảng ngày, và tự làm mới mỗi 60 giây (tiện khi demo)
   useEffect(() => {
     loadStats();
     const timer = setInterval(loadStats, 60_000);
     return () => clearInterval(timer); // rời trang → dừng hẹn giờ
   }, [loadStats]);
+
+  // Thời gian thực: có đơn thay đổi → làm mới số liệu (gom trong 3 giây để đỡ gọi API)
+  useOrderUpdates(() => loadStats(), 3000);
 
   // Lần đầu chưa có số liệu
   if (!stats) {
