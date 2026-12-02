@@ -3,7 +3,8 @@ import { getToken, clearAuth } from "../utils/authStorage";
 
 // Instance Axios dùng chung cho toàn bộ Admin Web
 const axiosClient = axios.create({
-  baseURL: "http://localhost:5000/api", // Địa chỉ backend (thư mục server)
+   // Địa chỉ backend: đọc từ file .env của admin-web (VITE_API_URL), không có thì dùng server trên máy
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
   headers: { "Content-Type": "application/json" },
 });
 

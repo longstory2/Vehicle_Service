@@ -2,7 +2,8 @@ import { io } from "socket.io-client";
 import { getToken } from "../utils/authStorage";
 
 // Cùng server với axiosClient, nhưng không có phần /api
-const SOCKET_URL = "http://localhost:5000";
+// Cùng server với axiosClient nhưng bỏ phần /api ở cuối
+const SOCKET_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/api\/?$/, "");
 
 // Một kết nối Socket.IO dùng chung cho toàn Admin Web
 let socket = null;
