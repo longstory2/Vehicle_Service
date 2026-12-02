@@ -10,7 +10,7 @@ import DraggableOrderSheet from "../../../../components/DraggableOrderSheet";
 import InfoSection from "../../../../components/InfoSection";
 import { useLocationSearch, type PickupLocation } from "../../../../utils/useLocationSearch";
 import { isWithinHoChiMinhBounds } from "../../../../constants/serviceArea";
-
+import { subscribeOrderUpdates } from "../../../../utils/socket";
 type ServiceRecord = {
     _id: string;
     name: string;
@@ -369,9 +369,16 @@ const MechanicHome = () => {
             };
 
             void loadActiveOrder();
-            const timer = setInterval(() => void loadActiveOrder(), 5000);
+
+            // Thời gian thực: có đơn mới mời mình nhận, hoặc đơn đang làm vừa đổi → tải lại ngay
+            // Server chỉ gửi sự kiện của đơn liên quan đến tài khoản này nên không cần lọc
+            const unsubscribe = subscribeOrderUpdates(() => void loadActiveOrder());
+
+            // Dự phòng khi mất kết nối Socket.IO
+            const timer = setInterval(() => void loadActiveOrder(), 15000);
             return () => {
                 isFocused = false;
+                unsubscribe();
                 clearInterval(timer);
             };
         }, []),

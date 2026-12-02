@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { apiRequest, ApiError } from "../utils/api";
 import { getToken, removeToken, saveToken } from "../utils/tokenStorage";
-
+import { disconnectSocket } from "../utils/socket";
 // Thông tin người dùng server trả về (khớp hàm toPublicUser ở server/src/controllers/authController.js)
 export type UserRole = "customer" | "technician" | "admin";
 export type AuthUser = {
@@ -100,6 +100,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // JWT không cần báo server khi đăng xuất: chỉ cần xóa token trên máy
   const signOut = async () => {
+    disconnectSocket(); // đóng kết nối thời gian thực của tài khoản này
     await removeToken();
     setUser(null);
   };
