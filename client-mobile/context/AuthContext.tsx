@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { apiRequest, ApiError } from "../utils/api";
 import { getToken, removeToken, saveToken } from "../utils/tokenStorage";
-
+import { registerPushToken, unregisterPushToken } from "../utils/pushNotifications";
+import { stopBackgroundLocation } from "../utils/backgroundLocation";
+import { disconnectSocket } from "../utils/socket";
 // Thông tin người dùng server trả về (khớp hàm toPublicUser ở server/src/controllers/authController.js)
 export type UserRole = "customer" | "technician" | "admin";
 export type AuthUser = {
@@ -40,6 +42,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  const userId = user?._id;
 
   // Mở app: nếu còn token đã lưu thì hỏi server xem token còn hiệu lực không
   useEffect(() => {
@@ -62,6 +65,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
     restoreSession();
   }, []);
+
+  // Có người dùng (vừa đăng nhập hoặc mở lại app) → đăng ký nhận thông báo đẩy
+  // Không await: đăng ký chậm hay lỗi cũng không chặn việc vào app
+  useEffect(() => {
+    if (user) void registerPushToken();
+  }, [user?._id]);
 
   // Lưu token + người dùng sau khi đăng nhập/đăng ký thành công
   const handleAuthResult = async ({ token, user: loggedInUser }: AuthResult) => {
@@ -98,8 +107,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return result.user;
   };
 
-  // JWT không cần báo server khi đăng xuất: chỉ cần xóa token trên máy
+  // Đăng xuất: báo server xóa push token, tắt gửi vị trí nền, rồi xóa token đăng nhập trên máy
   const signOut = async () => {
+    await unregisterPushToken(); // phải gọi khi còn token đăng nhập
+    disconnectSocket(); // đóng kết nối thời gian thực của tài khoản này
+    await stopBackgroundLocation();
     await removeToken();
     setUser(null);
   };
