@@ -11,6 +11,7 @@ import {
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { apiRequest } from "../../../../utils/api";
 import BackButton from "../../../../components/BackButton";
+import { subscribeOrderUpdates } from "../../../../utils/socket";
 type Customer = {
     fullName: string;
     phone?: string;
@@ -88,11 +89,16 @@ const HaveBookScreen = () => {
         useCallback(() => {
             void loadOrders();
 
+            // Thời gian thực: có đơn mới mời mình, hoặc khách hủy đơn → tải lại danh sách ngay
+            const unsubscribe = subscribeOrderUpdates(() => void loadOrders());
+
+            // Dự phòng khi mất kết nối Socket.IO
             const pollTimer = setInterval(() => {
                 void loadOrders();
-            }, 5000);
+            }, 15000);
 
             return () => {
+                unsubscribe();
                 clearInterval(pollTimer);
             };
         }, [loadOrders])

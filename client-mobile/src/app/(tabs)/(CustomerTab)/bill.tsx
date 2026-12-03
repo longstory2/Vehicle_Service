@@ -11,6 +11,7 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { apiRequest } from "../../../../utils/api";
+import { subscribeOrderUpdates } from "../../../../utils/socket";
 import BackButton from "../../../../components/BackButton";
 
 type Order = {
@@ -109,9 +110,16 @@ const Bill = () => {
       }
     };
 
-    const timer = setInterval(() => void refreshOrder(), 3000);
+    // Thời gian thực: kỹ thuật viên xác nhận đã nhận tiền → tải lại ngay
+    const unsubscribe = subscribeOrderUpdates((event) => {
+      if (event.orderId === orderId) void refreshOrder();
+    });
+
+    // Dự phòng khi mất kết nối Socket.IO
+    const timer = setInterval(() => void refreshOrder(), 15000);
     return () => {
       active = false;
+      unsubscribe();
       clearInterval(timer);
     };
   }, [awaitingCashPaymentConfirmation, orderId]);

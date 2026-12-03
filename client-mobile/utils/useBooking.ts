@@ -8,6 +8,7 @@ import {
     vehicleTypes,
 } from "../constants/data";
 import { apiRequest } from "./api";
+import { subscribeOrderUpdates } from "./socket";
 import { useLocationSearch } from "./useLocationSearch";
 
 export type OrderStatus =
@@ -296,9 +297,17 @@ export const useBooking = (details: BookingDetails) => {
         };
 
         void refreshOrder();
-        const timer = setInterval(() => void refreshOrder(), 2000);
+
+        // Thời gian thực: server báo đơn này vừa đổi (kỹ thuật viên nhận, đến nơi, gửi vị trí, hết 60 giây...) → tải lại ngay
+        const unsubscribe = subscribeOrderUpdates((event) => {
+            if (event.orderId === activeOrderId) void refreshOrder();
+        });
+
+        // Dự phòng khi mất kết nối Socket.IO: vẫn hỏi lại mỗi 15 giây
+        const timer = setInterval(() => void refreshOrder(), 15000);
         return () => {
             isMounted = false;
+            unsubscribe();
             clearInterval(timer);
         };
     }, [activeOrderId, activeOrderStatus]);
