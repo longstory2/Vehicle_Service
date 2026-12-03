@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "294185887454",
+    "project_id": "vehicle-services-b70c0",
+    "storage_bucket": "vehicle-services-b70c0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:294185887454:android:a2ec836700d26c87d9044f",
+        "android_client_info": {
+          "package_name": "vn.vlu.vehicleservice"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBYBOMBWh2LEaeN-fxqR6ykU_1VqyBN7hQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

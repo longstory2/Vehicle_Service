@@ -11,6 +11,7 @@ import InfoSection from "../../../../components/InfoSection";
 import { useLocationSearch, type PickupLocation } from "../../../../utils/useLocationSearch";
 import { isWithinHoChiMinhBounds } from "../../../../constants/serviceArea";
 import { subscribeOrderUpdates } from "../../../../utils/socket";
+import { startBackgroundLocation, stopBackgroundLocation } from "../../../../utils/backgroundLocation";
 type ServiceRecord = {
     _id: string;
     name: string;
@@ -170,6 +171,20 @@ const MechanicHome = () => {
 
             setIsAcceptingOrders(result.isAcceptingOrders);
             if (!result.isAcceptingOrders) setLocationHeartbeatError("");
+
+            // Bật nhận đơn → gửi vị trí cả khi app chạy nền; tắt → ngừng gửi
+            if (result.isAcceptingOrders) {
+                const started = await startBackgroundLocation();
+                if (!started) {
+                    Alert.alert(
+                        "Cần quyền vị trí \"Luôn cho phép\"",
+                        "Hãy cho phép vị trí ở chế độ Luôn luôn để vẫn nhận đơn khi app chạy nền.",
+                    );
+                }
+            } else {
+                await stopBackgroundLocation();
+            }
+
         } catch (error) {
             Alert.alert(
                 "Không đổi được trạng thái",
@@ -222,6 +237,8 @@ const MechanicHome = () => {
             .then((data) => {
                 if (isMounted) {
                     setIsAcceptingOrders(data.isAcceptingOrders);
+                    // Đang bật nhận đơn từ lần trước → bật lại gửi vị trí nền
+                    if (data.isAcceptingOrders) void startBackgroundLocation();
                 }
             })
             .catch((error) => {
@@ -465,9 +482,9 @@ const MechanicHome = () => {
 
                 subscription = await Location.watchPositionAsync(
                     {
-                        accuracy: Location.Accuracy.Balanced,
-                        timeInterval: 5000,
-                        distanceInterval: 10,
+                        accuracy: Location.Accuracy.High,
+                        timeInterval: 3000,
+                        distanceInterval: 5,
                     },
                     (position) => void sendCurrentLocation(position),
                 );
@@ -890,8 +907,7 @@ const MechanicHome = () => {
                     <Image
                         source={icons.location}
                         resizeMode="contain"
-                        className="mr-2 h-6 w-6"
-                    />
+                        className="mr-2 h-6 w-6" />
                     <View>
                         <TextInput
                             accessibilityLabel="Địa chỉ điểm của kỹ thuật viên"
