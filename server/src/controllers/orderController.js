@@ -662,8 +662,9 @@ const saveRating = async ({ id, userId, field, score, comment }) => {
     };
     if (field === "technicianRating" || field === "customerRating") {
         filter.$or = [
-            { paymentMethod: { $ne: "cash" } },
-            { cashPaymentConfirmedAt: { $ne: null } },
+            { paymentMethod: "momo" }, // MoMo chưa tích hợp → không chặn đánh giá
+            { paymentMethod: "cash", cashPaymentConfirmedAt: { $ne: null } }, // tiền mặt: kỹ thuật viên đã xác nhận
+            { paymentMethod: "vnpay", "onlinePayment.paidAt": { $ne: null } }, // VNPay: đã thanh toán thành công
         ];
     }
 
@@ -683,13 +684,22 @@ const saveRating = async ({ id, userId, field, score, comment }) => {
                 _id: id,
                 status: "COMPLETED",
                 [field === "customerRating" ? "customerId" : "technicianId"]: userId,
-            }).select("paymentMethod cashPaymentConfirmedAt").lean();
+            }).select("paymentMethod cashPaymentConfirmedAt onlinePayment").lean();
+
+            // Tiền mặt: kỹ thuật viên chưa xác nhận đã nhận tiền
             if (assignedOrder?.paymentMethod === "cash" && !assignedOrder.cashPaymentConfirmedAt) {
                 return {
                     error: {
                         status: 409,
                         message: "Kỹ thuật viên cần xác nhận đã nhận tiền mặt trước khi gửi đánh giá",
                     },
+                };
+            }
+
+            // VNPay: khách chưa thanh toán thành công
+            if (assignedOrder?.paymentMethod === "vnpay" && !assignedOrder.onlinePayment?.paidAt) {
+                return {
+                    error: { status: 409, message: "Khách cần thanh toán VNPay trước khi gửi đánh giá" },
                 };
             }
         }
