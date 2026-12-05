@@ -105,6 +105,15 @@ const orderSchema = new mongoose.Schema(
             type: Date,
             default: null,
         },
+                // Giao dịch thanh toán trực tuyến (VNPay) gần nhất của đơn
+        onlinePayment: {
+            txnRef: { type: String, default: null, index: true }, // mã giao dịch gửi sang VNPay
+            amount: { type: Number, default: null }, // số tiền (VND) lúc tạo giao dịch
+            transactionNo: { type: String, default: null }, // mã giao dịch phía VNPay
+            bankCode: { type: String, default: null }, // ngân hàng khách dùng
+            responseCode: { type: String, default: null }, // "00" = thành công
+            paidAt: { type: Date, default: null }, // null = chưa thanh toán
+        },
         status: {
             type: String,
             enum: [

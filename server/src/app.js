@@ -7,6 +7,7 @@ import userRoutes from "./routes/userRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import { notFound, errorHandler } from "./middleware/errorHandler.js";
 import adminRoutes from "./routes/adminRoutes.js";
+import paymentRoutes from "./routes/paymentRoutes.js";
 const app = express();
 
 // Cho phép Admin Web (chạy ở cổng khác) gọi API
@@ -34,6 +35,7 @@ app.use("/api/technicians", technicianRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/payments", paymentRoutes); // Thanh toán VNPay
 // ===== Xử lý lỗi (luôn đặt CUỐI CÙNG, sau mọi route) =====
 app.use(notFound);
 app.use(errorHandler);
