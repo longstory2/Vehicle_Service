@@ -9,7 +9,7 @@ import { icons } from "../../../../constants/icon";
 import DraggableOrderSheet from "../../../../components/DraggableOrderSheet";
 import InfoSection from "../../../../components/InfoSection";
 import { useLocationSearch, type PickupLocation } from "../../../../utils/useLocationSearch";
-import { isWithinHoChiMinhBounds } from "../../../../constants/serviceArea";
+import { getCurrentLocation } from "../../../../utils/getCurrentLocation";
 import { subscribeOrderUpdates } from "../../../../utils/socket";
 import { startBackgroundLocation, stopBackgroundLocation } from "../../../../utils/backgroundLocation";
 type ServiceRecord = {
@@ -194,21 +194,7 @@ const MechanicHome = () => {
     };
     const requestCurrentLocation = async () => {
         try {
-            const permission = await Location.requestForegroundPermissionsAsync();
-            if (!permission.granted) {
-                Alert.alert("Cần quyền vị trí", "Hãy cấp quyền vị trí để tìm vị trí hiện tại.");
-                return;
-            }
-            // Lấy vị trí của kỹ thuật viên
-            const position = await Location.getCurrentPositionAsync({
-                accuracy: Location.Accuracy.Balanced,
-            });
-            const { latitude, longitude } = position.coords;
-            if (!isWithinHoChiMinhBounds(latitude, longitude)) {
-                Alert.alert("Ngoài khu vực hỗ trợ", "Vị trí hiện tại nằm ngoài khu vực TP.HCM.");
-                return;
-            }
-
+            const { latitude, longitude } = await getCurrentLocation();
             setPickupLocationFromCoordinates(latitude, longitude);
             Alert.alert("Đã lấy vị trí", "Vị trí hiện tại đã được hiển thị trên bản đồ.");
         } catch (error) {
@@ -918,8 +904,8 @@ const MechanicHome = () => {
                             placeholderTextColor="#858585"
                             returnKeyType="search"
                             value={pickupAddress}
-                            className="flex-1 p-0 text-sm font-semibold text-[#333333]"
-                        /></View>
+                            className="flex-1 p-0 text-sm font-semibold text-[#333333]" />
+                    </View>
                 </View>
 
                 {/* Nút Tìm */}
@@ -930,7 +916,7 @@ const MechanicHome = () => {
                     onPress={() => void searchPickupLocation()}
                     className="h-[52px] min-w-[52px] items-center justify-center rounded-[14px] bg-[#e8f5ef] shadow-md">
                     {isSearchingLocation ? (
-                        <ActivityIndicator color="#16835d" />
+                        <ActivityIndicator color="#4fa185" />
                     ) : (
                         <Text className="text-sm font-bold text-[#16835d]">Tìm</Text>
                     )}

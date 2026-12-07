@@ -2,7 +2,6 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { apiRequest } from "../../../../utils/api";
-import BackButton from "../../../../components/BackButton";
 import CustomerTabBar from "../../../../components/CustomerTabBar";
 type Order = {
     _id: string;
@@ -60,7 +59,6 @@ const CustomerHistory = () => {
                     <ActivityIndicator />
                     <Text>Đang tải lịch sử...</Text>
                 </View>
-                <CustomerTabBar activeTab="history" />
             </View>
         );
     }
@@ -68,7 +66,6 @@ const CustomerHistory = () => {
     return (
         <View className="flex-1 bg-[#f7f8fa]">
             <View className="min-h-14 flex-row items-center justify-center mt-10 bg-[#9dccf5]">
-                <BackButton style={{ position: "absolute", left: 10 }} />
                 <Text className="text-[20px] font-bold text-[#111111]">Lịch sử đơn đặt</Text>
             </View>
             {error ? <Text accessibilityRole="alert" className="mb-2.5 text-[#b42318]">{error}</Text> : null}

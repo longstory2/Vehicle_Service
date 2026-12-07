@@ -10,6 +10,7 @@ import {
 import { apiRequest } from "./api";
 import { subscribeOrderUpdates } from "./socket";
 import { useLocationSearch } from "./useLocationSearch";
+import { getCurrentLocation } from "./getCurrentLocation";
 
 export type OrderStatus =
     | "PENDING"
@@ -107,6 +108,7 @@ export const useBooking = (details: BookingDetails) => {
         locationError,
         isSearchingLocation,
         handlePickupAddressChange,
+        setPickupLocationFromCoordinates,
         searchPickupLocation,
     } = useLocationSearch();
     const [selectedOption, setSelectedOption] = useState<BookingDetails["paymentMethod"]>(
@@ -114,8 +116,17 @@ export const useBooking = (details: BookingDetails) => {
     );
     const navigatedInvoiceId = useRef<string | null>(null);
 
-    const requestCurrentLocation = () => {
-        Alert.alert("Định vị GPS", "Tích hợp lấy tọa độ thiết bị tại handler này.");
+    const requestCurrentLocation = async () => {
+        try {
+            const { latitude, longitude } = await getCurrentLocation();
+            setPickupLocationFromCoordinates(latitude, longitude);
+            Alert.alert("Đã lấy vị trí", "Vị trí hiện tại đã được hiển thị trên bản đồ.");
+        } catch (error) {
+            Alert.alert(
+                "Không lấy được vị trí",
+                error instanceof Error ? error.message : "Vui lòng thử lại.",
+            );
+        }
     };
 
     const buildOrderPayload = () => {

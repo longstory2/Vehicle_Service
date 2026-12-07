@@ -29,12 +29,10 @@ const HomeScreen = () => {
     return (
         <SafeAreaView
             edges={["top"]}
-            style={{ flex: 1, backgroundColor: "#9dccf5" }}
-        >
+            style={{ flex: 1, backgroundColor: "#9dccf5" }}>
             <ScrollView
                 className="flex-1 bg-[#eeeeee]"
-                showsVerticalScrollIndicator={false}
-            >
+                showsVerticalScrollIndicator={false}>
                 <View className="flex-row items-center bg-[#9dccf5] px-5 py-4">
                     <TouchableOpacity
                         accessibilityRole="button"
@@ -43,21 +41,18 @@ const HomeScreen = () => {
                         className="h-14 w-14 items-center justify-center rounded-full bg-white">
                         <Image
                             source={avatar}
-                            className="h-11 w-11 rounded-full"
-                        />
+                            className="h-11 w-11 rounded-full" />
                     </TouchableOpacity>
 
                     <Text
                         className="ml-3 flex-1 text-[20px] text-black">
-
                         Xin chào, {user.fullName.trim().split(/\s+/).pop() || "bạn"}
                     </Text>
 
                     <TouchableOpacity
                         accessibilityRole="button"
                         accessibilityLabel="Thông báo"
-                        className="h-14 w-14 items-center justify-center rounded-full bg-white"
-                    >
+                        className="h-14 w-14 items-center justify-center rounded-full bg-white">
                         <Image source={icons.bell} className="h-8 w-8" resizeMode="contain" />
                     </TouchableOpacity>
                 </View>
@@ -72,8 +67,7 @@ const HomeScreen = () => {
                                 event.nativeEvent.contentOffset.x / screenWidth,
                             );
                             setActiveBanner(page);
-                        }}
-                    >
+                        }}>
                         {banner.map((item) => (
                             <View
                                 key={item.id}
@@ -95,14 +89,14 @@ const HomeScreen = () => {
                         {banner.map((item, index) => (
                             <View
                                 key={item.id}
-                                className={`mx-1.5 h-3 w-3 rounded-full ${activeBanner === index ? "bg-[#27b9ee]" : "bg-[#d8d8d8]"}`} />))}
+                                className={`mx-1.5 h-3 w-3 rounded-full ${activeBanner === index ? "bg-[#27b9ee]" : "bg-[#d8d8d8]"}`}
+                            />))}
                     </View>
                 </View>
 
                 <View className="mt-3 bg-white px-4 py-4">
                     <Text
-                        className="text-[28px] text-black font-bold"
-                    >
+                        className="text-[28px] text-black font-bold">
                         Chăm sóc xe
                     </Text>
                     <Text className="text-[16px] text-black">

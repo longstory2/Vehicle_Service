@@ -42,7 +42,7 @@ const Home = () => {
         ))}
       </Swiper>
 
-      <CustomButton title={isLastSlide ? "Get Started" : "Next"}
+      <CustomButton title={isLastSlide ? "Bắt đầu thôi!" : "Tiếp"}
         onPress={() =>
           isLastSlide
             ? router.replace("/(auth)/sign-up")
