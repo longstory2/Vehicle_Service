@@ -9,10 +9,10 @@ import {
   View,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { apiRequest } from "../../../../utils/api";
 import { subscribeOrderUpdates } from "../../../../utils/socket";
 import BackButton from "../../../../components/BackButton";
+import * as WebBrowser from "expo-web-browser";
 
 type Order = {
   _id: string;
@@ -21,7 +21,10 @@ type Order = {
   totalPrice?: number;
   completedAt?: string | null;
   paymentMethod: string;
+  // Thanh toán = tiền mặt
   cashPaymentConfirmedAt?: string | null;
+  // Thanh toán VNPay: paidAt khác null = đã trả tiền thành công
+  onlinePayment?: { paidAt?: string | null; responseCode?: string | null } | null;
   serviceDetails: {
     category?: string;
     serviceName?: string;
@@ -50,7 +53,7 @@ const Bill = () => {
   const [rating, setRating] = useState(5);
   const [review, setReview] = useState("");
   const [submittingRating, setSubmittingRating] = useState(false);
-
+  const [payingVnpay, setPayingVnpay] = useState(false); // đang tạo link / đang mở trang VNPay
   useEffect(() => {
     let active = true;
     if (!orderId) return () => {
@@ -78,13 +81,17 @@ const Bill = () => {
     };
   }, [orderId]);
 
-  const awaitingCashPaymentConfirmation =
-    order?.status === "COMPLETED"
-    && order.paymentMethod === "cash"
-    && !order.cashPaymentConfirmedAt;
+  // Đơn đã được thanh toán chưa (tiền mặt: kỹ thuật viên xác nhận; VNPay: có paidAt; MoMo chưa tích hợp nên coi như xong)
+  const isPaid =
+    order?.paymentMethod === "momo"
+    || (order?.paymentMethod === "cash" && Boolean(order.cashPaymentConfirmedAt))
+    || (order?.paymentMethod === "vnpay" && Boolean(order.onlinePayment?.paidAt));
+
+  // Đơn hoàn thành mà chưa thanh toán → lắng nghe cập nhật (kỹ thuật viên xác nhận tiền mặt, hoặc VNPay báo đã trả)
+  const awaitingPayment = order?.status === "COMPLETED" && !isPaid;
 
   useEffect(() => {
-    if (!orderId || !awaitingCashPaymentConfirmation) return;
+    if (!orderId || !awaitingPayment) return;
 
     let active = true;
     let isLoading = false;
@@ -122,7 +129,29 @@ const Bill = () => {
       unsubscribe();
       clearInterval(timer);
     };
-  }, [awaitingCashPaymentConfirmation, orderId]);
+  }, [awaitingPayment, orderId]);
+  // Bấm "Thanh toán qua VNPay": xin server link thanh toán, mở trong trình duyệt của app,
+  // đóng trình duyệt thì tải lại đơn (Socket.IO cũng tự báo khi VNPay xác nhận)
+  const startVnpayPayment = async () => {
+    if (!order || payingVnpay) return;
+    setPayingVnpay(true);
+    try {
+      const { paymentUrl } = await apiRequest<{ paymentUrl: string }>("/payments/vnpay/create", {
+        method: "POST",
+        body: { orderId: order._id },
+      });
+      await WebBrowser.openBrowserAsync(paymentUrl);
+      const latest = await apiRequest<Order>(`/orders/${order._id}`);
+      setOrder(latest);
+    } catch (payError) {
+      Alert.alert(
+        "Không thanh toán được",
+        payError instanceof Error ? payError.message : "Vui lòng thử lại.",
+      );
+    } finally {
+      setPayingVnpay(false);
+    }
+  };
 
   const submitRating = async () => {
     if (!order || submittingRating) return;
@@ -146,45 +175,45 @@ const Bill = () => {
 
   if (!orderId) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center gap-3 p-5">
+      <View className="flex-1 items-center justify-center gap-3 p-5">
         <Text accessibilityRole="alert" className="text-center text-[#b42318]">
           Không tìm thấy mã đơn để hiển thị hóa đơn.
         </Text>
         <Pressable onPress={() => router.back()} className="items-center rounded-[10px] bg-[#80b5f8] p-3.5">
           <Text className="text-base font-bold text-[#111111]">Quay lại</Text>
         </Pressable>
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (loading) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center gap-3 p-5">
+      <View className="flex-1 items-center justify-center gap-3 p-5">
         <ActivityIndicator />
         <Text>Đang tải hóa đơn...</Text>
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (!order) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center gap-3 p-5">
+      <View className="flex-1 items-center justify-center gap-3 p-5">
         <Text accessibilityRole="alert" className="text-center text-[#b42318]">{error}</Text>
         <Pressable onPress={() => router.back()} className="items-center rounded-[10px] bg-[#80b5f8] p-3.5">
           <Text className="text-base font-bold text-[#111111]">Quay lại</Text>
         </Pressable>
-      </SafeAreaView>
+      </View>
     );
   }
 
   const serviceName = order.serviceDetails.serviceName || order.serviceDetails.category || "Dịch vụ sửa xe";
   const total = order.totalPrice ?? order.estimatedPrice;
-  const canShowRating = order.paymentMethod !== "cash" || Boolean(order.cashPaymentConfirmedAt);
+  const canShowRating = isPaid; // chỉ cho đánh giá khi đã thanh toán
 
   return (
-    <SafeAreaView edges={["top"]} className="flex-1 bg-[#f5f5f5]">
-      <View className="relative min-h-14 flex-row items-center justify-center bg-[#9dccf5] px-5">
-        <BackButton style={{ position: "absolute", left: 12, backgroundColor: "transparent" }} />
+    <View className="flex-1 bg-[#f5f5f5]">
+      <View className="min-h-14 flex-row items-center justify-center mt-10 bg-[#9dccf5]">
+        <BackButton style={{ position: "absolute", left: 10 }} />
         <Text className="text-lg font-bold text-[#111111]">Hóa đơn và đánh giá</Text>
       </View>
       {error ? <Text accessibilityRole="alert" className="text-center text-[#b42318]">{error}</Text> : null}
@@ -225,11 +254,6 @@ const Bill = () => {
           <Text className="text-[15px] text-[#444444]">
             Phương thức thanh toán: {paymentMethodLabels[order.paymentMethod] ?? order.paymentMethod}
           </Text>
-          {/* {order.paymentMethod === "cash" && !order.cashPaymentConfirmedAt ? (
-            <Text className="text-[15px] text-[#b54708]">
-              Đang chờ kỹ thuật viên xác nhận đã nhận tiền mặt. Bạn có thể đánh giá sau khi xác nhận.
-            </Text>
-          ) : null} */}
           <Text className="text-[15px] text-[#444444]">
             Trạng thái đơn: {order.status === "COMPLETED" ? "Hoàn thành" : order.status}
           </Text>
@@ -237,6 +261,32 @@ const Bill = () => {
             <Text className="text-[15px] text-[#444444]">
               Thời gian hoàn thành: {new Date(order.completedAt).toLocaleString("vi-VN")}
             </Text>
+          ) : null}
+
+          {/* Trạng thái và nút thanh toán */}
+          {order.status === "COMPLETED" && order.paymentMethod === "vnpay" && order.onlinePayment?.paidAt ? (
+            <Text className="text-[15px] font-bold text-[#027a48]">
+              Đã thanh toán VNPay lúc {new Date(order.onlinePayment.paidAt).toLocaleString("vi-VN")}
+            </Text>
+          ) : null}
+          {awaitingPayment && order.paymentMethod !== "momo" ? (
+            <>
+              {order.paymentMethod === "cash" ? (
+                <Text className="text-[15px] text-[#b54708]">
+                  Trả tiền mặt cho kỹ thuật viên, hoặc thanh toán qua VNPay bên dưới.
+                </Text>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                disabled={payingVnpay}
+                onPress={() => void startVnpayPayment()}
+                className="mt-1 items-center rounded-[10px] bg-[#005baa] p-3.5"
+              >
+                <Text className="text-base font-bold text-white">
+                  {payingVnpay ? "Đang mở VNPay..." : `Thanh toán qua VNPay ${formatCurrency(total)}`}
+                </Text>
+              </Pressable>
+            </>
           ) : null}
         </View>
 
@@ -292,7 +342,7 @@ const Bill = () => {
           </View>
         ) : null}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 

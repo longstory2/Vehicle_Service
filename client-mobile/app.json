@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "client-mobile",
+    "name": "Vehicle Service",
     "slug": "client-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -15,7 +15,7 @@
       "package": "vn.vlu.vehicleservice",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0B1736",
         "foregroundImage": "./assets/images/adaptive-icon.png"
       },
       "predictiveBackGestureEnabled": false,
@@ -31,16 +31,17 @@
     },
     "web": {
       "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/icon.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#0B1736",
           "image": "./assets/images/splash.png",
-          "imageWidth": 76
+          "imageWidth": 280,
+          "resizeMode": "contain"
         }
       ],
       [
@@ -59,7 +60,8 @@
           "color": "#208AEF"
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

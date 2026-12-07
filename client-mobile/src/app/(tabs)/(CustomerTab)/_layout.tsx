@@ -4,20 +4,10 @@ const TabLayout = () => (
     <Stack
         screenOptions={{
             headerShown: false,
-        }}
-    >
+        }}>
         <Stack.Screen
-            name="home"
-            options={{
-                title: "Trang chủ",
-            }}
-        />
-        <Stack.Screen
-            name="service"
-            options={{
-                title: "Dịch vụ",
-            }}
-        />
+            name="home" options={{ title: "Trang chủ", }} />
+        <Stack.Screen name="service" options={{ title: "Dịch vụ", }} />
         <Stack.Screen
             name="history"
             options={{

@@ -70,7 +70,7 @@ const TechSignUp = () => {
       <View className="flex-1 bg-white">
         <View className="relative h-[250px] w-full">
           <Image source={images.signUpCar} className="z-0 h-[250px] w-full" />
-          <Text className="absolute bottom-5 left-5 text-2xl text-black">
+          <Text className="absolute bottom-5 left-5 text-2xl text-black font-bold">
             Đăng ký kỹ thuật viên
           </Text>
         </View>
@@ -123,8 +123,8 @@ const TechSignUp = () => {
           <Text className="mt-4 text-center text-general-200">
             Tài khoản chỉ đăng nhập được sau khi quản trị viên phê duyệt.
           </Text>
-          <Link href="/(auth)/sign-in" className="mt-8 text-center text-lg text-blue-500">
-            Đã có tài khoản kỹ thuật viên? Đăng nhập
+          <Link href="/(auth)/sign-in" className="mt-8 text-center text-lg">
+            Đã có tài khoản kỹ thuật viên? <Text className="text-blue-500">Đăng nhập</Text>
           </Link>
         </View>
       </View>

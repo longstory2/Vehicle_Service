@@ -47,8 +47,7 @@ const AccountField = ({
             editable={editable}
             keyboardType={keyboardType}
             autoCapitalize="none"
-            maxLength={16}
-        />
+            maxLength={16} />
     </View>
 );
 
@@ -146,8 +145,8 @@ const Account = () => {
             <View className="mt-5 items-center">
                 <Image
                     source={avatar}
-                    className="h-24 w-24  rounded-full"
-                />
+                    className="h-24 w-24  rounded-full" />
+
                 {isLoadingRating ? (
                     <Text className="mt-1 text-sm text-[#666666]">Đang tải điểm uy tín...</Text>
                 ) : ratingError ? (
@@ -197,9 +196,8 @@ const Account = () => {
 
             <Pressable
                 accessibilityRole="button"
-                className="mt-auto items-center rounded-lg bg-neutral-100 py-3"
-                onPress={handleSignOut}
-            >
+                className="mt-auto mb-5 items-center rounded-lg bg-neutral-100 py-3"
+                onPress={handleSignOut}>
                 <Text className="text-black">Đăng xuất</Text>
             </Pressable>
         </View>

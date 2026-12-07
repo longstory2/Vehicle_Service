@@ -262,25 +262,11 @@ const BookScreen = () => {
                             <View className="mx-[-22px] mt-3 h-[7px] bg-[#e7e7e7]" />
                         </View>
                     ) : null}
-
                     {trackingError ? (
                         <Text accessibilityRole="alert" className="mb-3 text-sm text-[#b42318]">
                             {trackingError}
                         </Text>
                     ) : null}
-                    {/* <InfoSection
-                        title="Thông tin kỹ thuật viên"
-                        rows={[
-                            {
-                                label: "Họ tên",
-                                value: activeOrder.technicianId?.fullName ?? "Đang tìm kỹ thuật viên",
-                            },
-                            {
-                                label: "Số điện thoại",
-                                value: activeOrder.technicianId?.phone ?? "Chưa có",
-                            },
-                        ]} /> */}
-                    {/* <View className="h-2 mb-2.5 bg-[#e7e7e7]" /> */}
                     <InfoSection title="Địa điểm" rows={[{ label: "Địa chỉ", value: activeOrder.address }]} />
 
                     <View className="mx-[-22px] mb-3 h-[7px] bg-[#e7e7e7]" />

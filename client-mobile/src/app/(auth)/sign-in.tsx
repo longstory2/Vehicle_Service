@@ -53,7 +53,7 @@ const SignIn = () => {
       <View className="flex-1 bg-white">
         <View className="relative w-full h-[250px]">
           <Image source={images.signUpCar} className="z-0 h-[250px] w-full" />
-          <Text className="absolute bottom-5 left-5 text-2xl text-black">
+          <Text className="absolute bottom-5 left-5 text-2xl text-black font-bold">
             Đăng nhập
           </Text>
         </View>
@@ -84,8 +84,8 @@ const SignIn = () => {
 
           {/* Kỹ thuật viên dùng tài khoản do admin cấp, đăng nhập ngay tại màn hình này */}
           <Link href={"/(auth)/sign-up"}
-            className="text-lg text-center text-general-200 mt-10">Chưa có tài khoản?
-            <Text className="text-blue-500">Đăng ký</Text>
+            className="text-lg text-center text-general-200 mt-10">Chưa có tài khoản
+            <Text className="text-blue-500"> Đăng ký</Text>
           </Link>
         </View>
       </View>

@@ -1,7 +1,6 @@
 import serviceImage1 from "../assets/images/popular-service-1.png"
 import serviceImage2 from "../assets/images/popular-service-2.png"
 import serviceImage3 from "../assets/images/popular-service-3.png"
-import avatar from "../assets/images/avatar.png";
 export const popularServices = [
     {
         id: 1,
@@ -43,10 +42,8 @@ export const motorbike: CatalogOption[] = [
 
 export const car: CatalogOption[] = [
     { id: "toyota", label: "Toyota" },
-    { id: "mitsubishi", label: "Mitsubishi" },
     { id: "mazda", label: "Mazda" },
     { id: "honda", label: "Honda" },
-    { id: "mercedes-benz", label: "Mercedes-Benz" },
     { id: "bmw", label: "BMW" },
     { id: "lexus", label: "Lexus" },
     { id: "suzuki", label: "Suzuki" },

@@ -21,6 +21,7 @@ type Order = {
     completedAt?: string | null;
     paymentMethod: string;
     cashPaymentConfirmedAt?: string | null;
+    onlinePayment?: { paidAt?: string | null } | null; // thanh toán VNPay của khách
     serviceDetails: {
         category?: string;
         serviceName?: string;
@@ -166,12 +167,16 @@ const Bill = () => {
 
     const serviceName = order.serviceDetails.serviceName || order.serviceDetails.category || "Dịch vụ sửa xe";
     const total = order.totalPrice ?? order.estimatedPrice;
-    const canShowRating = order.paymentMethod !== "cash" || Boolean(order.cashPaymentConfirmedAt);
+    // Chỉ cho đánh giá khách khi khách đã thanh toán (tiền mặt đã xác nhận, hoặc VNPay đã trả)
+    const canShowRating =
+        order.paymentMethod === "momo"
+        || (order.paymentMethod === "cash" && Boolean(order.cashPaymentConfirmedAt))
+        || (order.paymentMethod === "vnpay" && Boolean(order.onlinePayment?.paidAt));
 
     return (
         <SafeAreaView edges={["top"]} className="flex-1 bg-[#f5f5f5]">
             <View className="relative min-h-14 flex-row items-center justify-center bg-[#9dccf5] px-5">
-                <BackButton style={{ position: "absolute", left: 12, backgroundColor: "transparent" }} />
+                <BackButton style={{ position: "absolute", left: 10 }} />
                 <Text className="text-lg font-bold text-[#111111]">Hóa đơn và đánh giá</Text>
             </View>
             {error ? <Text accessibilityRole="alert" className="text-center text-[#b42318]">{error}</Text> : null}
@@ -223,6 +228,13 @@ const Bill = () => {
                             Thời gian hoàn thành: {new Date(order.completedAt).toLocaleString("vi-VN")}
                         </Text>
                     ) : null}
+
+                    {order.paymentMethod === "vnpay" ? (
+                        <Text className="text-[15px] text-[#444444]">
+                            Trạng thái thanh toán: {order.onlinePayment?.paidAt ? "Khách đã thanh toán VNPay" : "Chờ khách thanh toán VNPay"}
+                        </Text>
+                    ) : null}
+
                     {order.paymentMethod === "cash" ? (
                         <>
                             <Text className="text-[15px] text-[#444444]">
@@ -242,6 +254,7 @@ const Bill = () => {
                             ) : null}
                         </>
                     ) : null}
+
                 </View>
                 {canShowRating ? (
                     <View className="gap-2.5 rounded-xl bg-white p-4">
