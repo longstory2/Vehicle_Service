@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
-import { Box, Typography, Button, Chip } from "@mui/material";
+import { Box, Typography, Button, Chip, Avatar } from "@mui/material";
 import LogoutIcon from "@mui/icons-material/Logout";
 import Sidebar from "../components/Sidebar";
 import { getUser, clearAuth } from "../utils/authStorage";
@@ -36,8 +36,8 @@ export default function AdminLayout() {
     <Box sx={{ display: "flex" }}>
       <Sidebar />
 
-      <Box sx={{ flex: 1, bgcolor: "#f1f5f9", minHeight: "100vh" }}>
-        {/* Thanh trên: tên người đăng nhập + nút đăng xuất, căn phải */}
+      <Box sx={{ flex: 1, minWidth: 0, bgcolor: "background.default", minHeight: "100vh" }}>
+        {/* Thanh trên: trạng thái kết nối bên trái, người đăng nhập + đăng xuất bên phải */}
         <Box
           component="header"
           sx={{
@@ -45,28 +45,42 @@ export default function AdminLayout() {
             justifyContent: "flex-end",
             alignItems: "center",
             gap: 2,
-            px: 3,
+            px: 4,
             py: 1.5,
-            bgcolor: "#fff",
-            borderBottom: "1px solid #e2e8f0",
+            bgcolor: "rgba(255,255,255,0.85)",
+            backdropFilter: "blur(8px)", // nền mờ khi nội dung cuộn bên dưới
+            borderBottom: "1px solid",
+            borderColor: "divider",
+            position: "sticky", // thanh trên luôn hiện khi cuộn
+            top: 0,
+            zIndex: 10,
           }}
-        >          {/* Xanh = đang nhận cập nhật trực tiếp từ server */}
+        >
+          {/* Chấm tròn nhỏ trước chữ: xanh = đang kết nối, xám = mất kết nối; mr: "auto" đẩy chip sang trái */}
           <Chip
             size="small"
-            variant="outlined"
-            color={online ? "success" : "default"}
             label={online ? "Cập nhật trực tiếp" : "Mất kết nối thời gian thực"}
+            icon={<Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: online ? "success.main" : "grey.400", ml: "8px !important" }} />}
+            sx={{ bgcolor: online ? "#ecfdf3" : "grey.100", color: online ? "success.dark" : "text.secondary", mr: "auto" }}
           />
-          <Typography>
-            Xin chào, <b>{user?.fullName}</b>
-          </Typography>
-          <Button size="small" variant="outlined" startIcon={<LogoutIcon />} onClick={handleLogout}>
+
+          {/* Ảnh đại diện = chữ cái đầu của tên (tên tiếng Việt lấy chữ cuối, ví dụ "Long" → L) */}
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+            <Avatar sx={{ width: 34, height: 34, bgcolor: "primary.light", color: "primary.dark", fontSize: 15, fontWeight: 700 }}>
+              {(user?.fullName?.trim().split(" ").pop()?.[0] || "A").toUpperCase()}
+            </Avatar>
+            <Box sx={{ lineHeight: 1.2 }}>
+              <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{user?.fullName}</Typography>
+              <Typography sx={{ fontSize: 12, color: "text.secondary" }}>Quản trị viên</Typography>
+            </Box>
+          </Box>
+          <Button size="small" color="inherit" startIcon={<LogoutIcon />} onClick={handleLogout} sx={{ color: "text.secondary" }}>
             Đăng xuất
           </Button>
         </Box>
 
-        {/* Outlet: nơi hiển thị trang con tương ứng với đường dẫn hiện tại */}
-        <Box component="main" sx={{ p: 3 }}>
+        {/* Outlet: nơi hiển thị trang con; maxWidth giữ nội dung không quá rộng trên màn hình lớn */}
+        <Box component="main" sx={{ p: 4, maxWidth: 1440, mx: "auto" }}>
           <Outlet />
         </Box>
       </Box>
