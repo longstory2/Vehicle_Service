@@ -1,29 +1,51 @@
 import { NavLink } from "react-router-dom";
 import { Box, List, ListItemButton, ListItemIcon, ListItemText, Typography } from "@mui/material";
-import DashboardIcon from "@mui/icons-material/Dashboard";
-import PeopleIcon from "@mui/icons-material/People";
-import EngineeringIcon from "@mui/icons-material/Engineering";
-import BuildIcon from "@mui/icons-material/Build";
-import ReceiptIcon from "@mui/icons-material/Receipt";
+import DashboardIcon from "@mui/icons-material/SpaceDashboardOutlined";
+import PeopleIcon from "@mui/icons-material/PeopleAltOutlined";
+import EngineeringIcon from "@mui/icons-material/EngineeringOutlined";
+import BuildIcon from "@mui/icons-material/HandymanOutlined";
+import ReceiptIcon from "@mui/icons-material/ReceiptLongOutlined";
 
 // Danh sách menu: muốn thêm/bớt mục chỉ cần sửa mảng này
 const menuItems = [
-  { text: "Dashboard", path: "/", icon: <DashboardIcon /> },
+  { text: "Tổng quan", path: "/", icon: <DashboardIcon /> },
+  { text: "Đơn hàng", path: "/orders", icon: <ReceiptIcon /> },
   { text: "Khách hàng", path: "/customers", icon: <PeopleIcon /> },
   { text: "Kỹ thuật viên", path: "/technicians", icon: <EngineeringIcon /> },
   { text: "Dịch vụ", path: "/services", icon: <BuildIcon /> },
-  { text: "Đơn hàng", path: "/orders", icon: <ReceiptIcon /> },
 ];
 
 export default function Sidebar() {
   return (
-    <Box sx={{ width: 240, minHeight: "100vh", bgcolor: "#1e293b", color: "#fff", flexShrink: 0 }}>
-      {/* Tên hệ thống ở đầu thanh menu */}
-      <Typography variant="h6" sx={{ p: 2, fontWeight: "bold" }}>
-        Admin Sửa Xe
+    <Box
+      component="nav"
+      sx={{
+        width: 248,
+        flexShrink: 0,
+        bgcolor: "#0f172a",
+        color: "#fff",
+        // Giữ menu cố định khi cuộn trang dài
+        position: "sticky",
+        top: 0,
+        height: "100vh",
+        display: "flex",
+        flexDirection: "column",
+      }}
+    >
+      {/* Logo + tên hệ thống */}
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 2.5, py: 2.5 }}>
+        <Box component="img" src="/favicon.svg" alt="" sx={{ width: 36, height: 36 }} />
+        <Box>
+          <Typography sx={{ fontWeight: 700, fontSize: 16, lineHeight: 1.2 }}>Sửa Xe Tại Nhà</Typography>
+          <Typography sx={{ fontSize: 12, color: "#94a3b8" }}>Trang quản trị</Typography>
+        </Box>
+      </Box>
+
+      <Typography sx={{ px: 2.5, pt: 1, pb: 1, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", color: "#64748b" }}>
+        QUẢN LÝ
       </Typography>
 
-      <List>
+      <List sx={{ px: 1.5 }}>
         {menuItems.map((item) => (
           <ListItemButton
             key={item.path}
@@ -31,16 +53,25 @@ export default function Sidebar() {
             to={item.path}
             end={item.path === "/"} // "/" chỉ được tô sáng khi đúng trang chủ
             sx={{
+              borderRadius: 2,
+              mb: 0.5,
+              py: 1,
               color: "#cbd5e1",
-              // NavLink tự gắn class "active" cho mục đang chọn → tô sáng
-              "&.active": { bgcolor: "#334155", color: "#fff" },
+              "&:hover": { bgcolor: "rgba(255,255,255,0.06)", color: "#fff" },
+              // NavLink tự gắn class "active" cho mục đang chọn → nền xanh thương hiệu
+              "&.active": { bgcolor: "primary.main", color: "#fff", boxShadow: "0 4px 12px rgba(37,99,235,0.35)" },
             }}
           >
-            <ListItemIcon sx={{ color: "inherit" }}>{item.icon}</ListItemIcon>
-            <ListItemText primary={item.text} />
+            <ListItemIcon sx={{ color: "inherit", minWidth: 38 }}>{item.icon}</ListItemIcon>
+            <ListItemText primary={item.text} slotProps={{ primary: { sx: { fontSize: 14.5, fontWeight: 500 } } }} />
           </ListItemButton>
         ))}
       </List>
+
+      {/* Chân menu: tên đồ án */}
+      <Typography sx={{ mt: "auto", p: 2.5, fontSize: 12, color: "#64748b" }}>
+        Đồ án tốt nghiệp · Văn Lang
+      </Typography>
     </Box>
   );
 }

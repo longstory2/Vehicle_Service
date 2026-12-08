@@ -20,6 +20,9 @@ import {
 import LockIcon from "@mui/icons-material/Lock";
 import LockOpenIcon from "@mui/icons-material/LockOpen";
 import userApi from "../api/userApi";
+import PageHeader from "../components/PageHeader";
+import SearchBox from "../components/SearchBox";
+import PersonCell from "../components/PersonCell";
 
 export default function Customers() {
   const [customers, setCustomers] = useState([]);
@@ -66,93 +69,78 @@ export default function Customers() {
     }
   };
 
-  return (
+    return (
     <Box>
-      <Typography variant="h5" sx={{ fontWeight: 600, mb: 2 }}>
-        Quản lý khách hàng
-      </Typography>
-
-      <TextField
-        size="small"
-        label="Tìm theo tên, SĐT, email"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        sx={{ width: 320, bgcolor: "white", mb: 2 }}
-      />
+      <PageHeader title="Khách hàng" subtitle={`${customers.length} khách hàng đã đăng ký`} />
 
       {loadError && <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>}
 
-      <TableContainer component={Paper}>
-        <Table>
-          <TableHead>
-            <TableRow sx={{ bgcolor: "#f8fafc" }}>
-              <TableCell>Họ tên</TableCell>
-              <TableCell>Số điện thoại</TableCell>
-              <TableCell>Email</TableCell>
-              <TableCell>Ngày đăng ký</TableCell>
-              <TableCell>Trạng thái</TableCell>
-              <TableCell align="center">Thao tác</TableCell>
-            </TableRow>
-          </TableHead>
+      {/* Ô tìm kiếm và bảng nằm chung một khung trắng */}
+      <Paper>
+        <Box sx={{ p: 2, borderBottom: "1px solid", borderColor: "divider" }}>
+          <SearchBox value={search} onChange={setSearch} placeholder="Tìm theo tên, SĐT, email" />
+        </Box>
 
-          <TableBody>
-            {loading && (
+        <TableContainer>
+          <Table>
+            <TableHead>
               <TableRow>
-                <TableCell colSpan={6} align="center">
-                  <CircularProgress size={28} />
-                </TableCell>
+                <TableCell>Khách hàng</TableCell>
+                <TableCell>Số điện thoại</TableCell>
+                <TableCell>Ngày đăng ký</TableCell>
+                <TableCell>Trạng thái</TableCell>
+                <TableCell align="center">Thao tác</TableCell>
               </TableRow>
-            )}
+            </TableHead>
 
-            {!loading && customers.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} align="center">
-                  Chưa có khách hàng nào
-                </TableCell>
-              </TableRow>
-            )}
+            <TableBody>
+              {loading && (
+                <TableRow>
+                  <TableCell colSpan={5} align="center" sx={{ py: 6 }}>
+                    <CircularProgress size={28} />
+                  </TableCell>
+                </TableRow>
+              )}
 
-            {customers.map((c) => (
-              <TableRow key={c._id} hover>
-                <TableCell sx={{ fontWeight: 500 }}>{c.fullName}</TableCell>
-                <TableCell>{c.phone || "—"}</TableCell>
-                <TableCell>{c.email || "—"}</TableCell>
-                {/* createdAt do timestamps: true tự tạo; đổi sang dạng ngày Việt Nam */}
-                <TableCell>{new Date(c.createdAt).toLocaleDateString("vi-VN")}</TableCell>
-                <TableCell>
-                  <Chip
-                    size="small"
-                    label={c.isLocked ? "Đã khóa" : "Hoạt động"}
-                    color={c.isLocked ? "error" : "success"}
-                  />
-                </TableCell>
-                <TableCell align="center">
-                  <Tooltip title={c.isLocked ? "Mở khóa" : "Khóa tài khoản"}>
-                    <IconButton color={c.isLocked ? "success" : "error"} onClick={() => handleToggleLock(c)}>
-                      {c.isLocked ? <LockOpenIcon /> : <LockIcon />}
-                    </IconButton>
-                  </Tooltip>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+              {!loading && customers.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} align="center" sx={{ py: 6, color: "text.secondary" }}>
+                    Chưa có khách hàng nào
+                  </TableCell>
+                </TableRow>
+              )}
 
-      <Snackbar
-        open={!!toast}
-        autoHideDuration={3000}
-        onClose={() => setToast(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-      >
-        {toast ? (
-          <Alert severity={toast.severity} variant="filled" onClose={() => setToast(null)}>
-            {toast.message}
-          </Alert>
-        ) : (
-          <span />
-        )}
-      </Snackbar>
+              {customers.map((c) => (
+                <TableRow key={c._id} hover>
+                  {/* Ảnh đại diện + họ tên + email */}
+                  <TableCell>
+                    <PersonCell name={c.fullName} secondary={c.email || "Chưa có email"} />
+                  </TableCell>
+                  <TableCell>{c.phone || "—"}</TableCell>
+                  {/* createdAt do timestamps: true tự tạo; hiện dạng 08/12/2026 */}
+                  <TableCell>
+                    {new Date(c.createdAt).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })}
+                  </TableCell>
+                  <TableCell>
+                    <Chip
+                      size="small"
+                      label={c.isLocked ? "Đã khóa" : "Hoạt động"}
+                      color={c.isLocked ? "error" : "success"}
+                    />
+                  </TableCell>
+                  <TableCell align="center">
+                    <Tooltip title={c.isLocked ? "Mở khóa" : "Khóa tài khoản"}>
+                      <IconButton color={c.isLocked ? "success" : "error"} onClick={() => handleToggleLock(c)}>
+                        {c.isLocked ? <LockOpenIcon /> : <LockIcon />}
+                      </IconButton>
+                    </Tooltip>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Paper>
     </Box>
   );
 }

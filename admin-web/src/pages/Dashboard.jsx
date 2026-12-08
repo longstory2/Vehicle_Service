@@ -65,8 +65,8 @@ const formatShortMoney = (value) => {
 // Khung trắng có tiêu đề cho mỗi biểu đồ
 function ChartCard({ title, children }) {
   return (
-    <Paper sx={{ p: 2 }}>
-      <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+        <Paper sx={{ p: 3 }}>
+      <Typography variant="subtitle1" sx={{ mb: 2 }}>
         {title}
       </Typography>
       {children}
@@ -134,10 +134,13 @@ export default function Dashboard() {
   return (
     <Box>
       {/* Tiêu đề + chọn khoảng ngày */}
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
-        <Typography variant="h5" sx={{ fontWeight: 600 }}>
-          Dashboard
-        </Typography>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
+        <Box>
+          <Typography variant="h5">Tổng quan</Typography>
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>
+            Tình hình đơn hàng, doanh thu và đội kỹ thuật viên
+          </Typography>
+        </Box>
         <ToggleButtonGroup
           size="small"
           exclusive // chỉ chọn 1 nút
@@ -154,7 +157,8 @@ export default function Dashboard() {
       {error && <Alert severity="warning" sx={{ mb: 2 }}>{error}</Alert>}
 
       {/* Lưới thẻ số liệu: tự xuống dòng, mỗi thẻ rộng tối thiểu 230px */}
-      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 2, mb: 2 }}>
+      {/* Lưới thẻ số liệu: màn hình rộng 4 thẻ/hàng (8 thẻ = 2 hàng đều), màn hình hẹp 2 thẻ/hàng */}
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", lg: "repeat(4, 1fr)" }, gap: 2, mb: 2 }}>
         <StatCard
           title="Tổng đơn hàng"
           value={totals.orders}
@@ -217,17 +221,19 @@ export default function Dashboard() {
         <Box sx={{ height: 320 }}>
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={dailyData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="label" />
-              <YAxis yAxisId="left" allowDecimals={false} />
-              <YAxis yAxisId="right" orientation="right" tickFormatter={formatShortMoney} />
+              {/* Lưới ngang mờ, bỏ đường trục và vạch chia cho gọn */}
+              <CartesianGrid stroke="#eef2f7" vertical={false} />
+              <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: "#64748b", fontSize: 12 }} />
+              <YAxis yAxisId="left" allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: "#64748b", fontSize: 12 }} />
+              <YAxis yAxisId="right" orientation="right" tickFormatter={formatShortMoney} tickLine={false} axisLine={false} tick={{ fill: "#64748b", fontSize: 12 }} />
               <Tooltip
                 // Doanh thu hiện dạng tiền, số đơn giữ nguyên
                 formatter={(value, name) => (name === "Doanh thu" ? formatPrice(value) : value)}
               />
               <Legend />
-              <Bar yAxisId="left" dataKey="orders" name="Số đơn" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-              <Line yAxisId="right" dataKey="revenue" name="Doanh thu" stroke="#22c55e" strokeWidth={2} dot />
+              {/* maxBarSize: cột không quá to khi ít ngày */}
+              <Bar yAxisId="left" dataKey="orders" name="Số đơn" fill="#2563eb" radius={[6, 6, 0, 0]} maxBarSize={48} />
+              <Line yAxisId="right" dataKey="revenue" name="Doanh thu" stroke="#16a34a" strokeWidth={2.5} dot={{ r: 3 }} />
             </ComposedChart>
           </ResponsiveContainer>
         </Box>

@@ -22,8 +22,12 @@ import {
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
+import TwoWheelerIcon from "@mui/icons-material/TwoWheeler";
+import DirectionsCarIcon from "@mui/icons-material/DirectionsCar";
 import serviceApi from "../api/serviceApi";
 import ServiceFormDialog from "../components/ServiceFormDialog";
+import PageHeader from "../components/PageHeader";
+import SearchBox from "../components/SearchBox";
 
 // Đổi mã loại xe sang tiếng Việt để hiển thị
 const VEHICLE_LABELS = { motorbike: "Xe máy", car: "Ô tô" };
@@ -107,121 +111,127 @@ export default function Services() {
     }
   };
 
-  return (
+    return (
     <Box>
       {/* Tiêu đề + nút thêm */}
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
-        <Typography variant="h5" sx={{ fontWeight: 600 }}>
-          Quản lý dịch vụ
-        </Typography>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={handleAdd}>
-          Thêm dịch vụ
-        </Button>
-      </Box>
-
-      {/* Thanh lọc */}
-      <Box sx={{ display: "flex", gap: 2, mb: 2 }}>
-        <TextField
-          size="small"
-          label="Tìm theo tên"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          sx={{ width: 280, bgcolor: "white" }}
-        />
-        <TextField
-          select
-          size="small"
-          label="Loại xe"
-          value={filterType}
-          onChange={(e) => setFilterType(e.target.value)}
-          sx={{ width: 180, bgcolor: "white" }}
-        >
-          <MenuItem value="">Tất cả</MenuItem>
-          <MenuItem value="motorbike">Xe máy</MenuItem>
-          <MenuItem value="car">Ô tô</MenuItem>
-        </TextField>
-      </Box>
+      <PageHeader
+        title="Dịch vụ"
+        subtitle={`${services.length} dịch vụ · giá niêm yết hiển thị trên ứng dụng khách hàng`}
+        action={
+          <Button variant="contained" startIcon={<AddIcon />} onClick={handleAdd}>
+            Thêm dịch vụ
+          </Button>
+        }
+      />
 
       {loadError && <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>}
 
-      {/* Bảng danh sách */}
-      <TableContainer component={Paper}>
-        <Table>
-          <TableHead>
-            <TableRow sx={{ bgcolor: "#f8fafc" }}>
-              <TableCell>Tên dịch vụ</TableCell>
-              <TableCell>Loại xe</TableCell>
-              <TableCell align="right">Giá</TableCell>
-              <TableCell align="right">Thời gian</TableCell>
-              <TableCell>Trạng thái</TableCell>
-              <TableCell align="center">Thao tác</TableCell>
-            </TableRow>
-          </TableHead>
+      {/* Thanh lọc và bảng nằm chung một khung trắng */}
+      <Paper>
+        <Box sx={{ display: "flex", gap: 2, p: 2, borderBottom: "1px solid", borderColor: "divider" }}>
+          <SearchBox value={search} onChange={setSearch} placeholder="Tìm theo tên dịch vụ" width={280} />
+          <TextField
+            select
+            size="small"
+            label="Loại xe"
+            value={filterType}
+            onChange={(e) => setFilterType(e.target.value)}
+            sx={{ width: 180 }}
+          >
+            <MenuItem value="">Tất cả</MenuItem>
+            <MenuItem value="motorbike">Xe máy</MenuItem>
+            <MenuItem value="car">Ô tô</MenuItem>
+          </TextField>
+        </Box>
 
-          <TableBody>
-            {/* Đang tải */}
-            {loading && (
+        <TableContainer>
+          <Table>
+            <TableHead>
               <TableRow>
-                <TableCell colSpan={6} align="center">
-                  <CircularProgress size={28} />
-                </TableCell>
+                <TableCell>Tên dịch vụ</TableCell>
+                <TableCell>Loại xe</TableCell>
+                <TableCell align="right">Giá</TableCell>
+                <TableCell align="right">Thời gian</TableCell>
+                <TableCell>Trạng thái</TableCell>
+                <TableCell align="center">Thao tác</TableCell>
               </TableRow>
-            )}
+            </TableHead>
 
-            {/* Tải xong nhưng không có dữ liệu */}
-            {!loading && services.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} align="center">
-                  Chưa có dịch vụ nào
-                </TableCell>
-              </TableRow>
-            )}
+            <TableBody>
+              {/* Đang tải */}
+              {loading && (
+                <TableRow>
+                  <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
+                    <CircularProgress size={28} />
+                  </TableCell>
+                </TableRow>
+              )}
 
-            {/* Mỗi dịch vụ một dòng; key giúp React phân biệt các dòng */}
-            {services.map((s) => (
-              <TableRow key={s._id} hover>
-                <TableCell>
-                  <Typography variant="h5" sx={{ fontWeight: 600 }}>
-                  <Typography sx={{ fontWeight: 500 }}>{s.name}</Typography>
-                    {s.description}
-                  </Typography>
-                </TableCell>
-                <TableCell>{VEHICLE_LABELS[s.vehicleType]}</TableCell>
-                <TableCell align="right">{formatPrice(s.price)}</TableCell>
-                <TableCell align="right">{s.estimatedMinutes} phút</TableCell>
-                <TableCell>
-                  <Chip
-                    size="small"
-                    label={s.isActive ? "Đang hoạt động" : "Đã ẩn"}
-                    color={s.isActive ? "success" : "default"}
-                  />
-                </TableCell>
-                <TableCell align="center">
-                  <Tooltip title="Sửa">
-                    <IconButton onClick={() => handleEdit(s)}>
-                      <EditIcon />
-                    </IconButton>
-                  </Tooltip>
-                  {/* Dịch vụ kiểm tra mặc định không được xóa → khóa nút */}
-                  <Tooltip title={s.isDefaultInspection ? "Dịch vụ mặc định, không thể xóa" : "Xóa"}>
-                    <span>
-                      <IconButton
-                        color="error"
-                        onClick={() => handleDelete(s)}
-                        disabled={s.isDefaultInspection}
-                      >
-                        <DeleteIcon />
+              {/* Tải xong nhưng không có dữ liệu */}
+              {!loading && services.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} align="center" sx={{ py: 6, color: "text.secondary" }}>
+                    Chưa có dịch vụ nào
+                  </TableCell>
+                </TableRow>
+              )}
+
+              {/* Mỗi dịch vụ một dòng; key giúp React phân biệt các dòng */}
+              {services.map((s) => (
+                <TableRow key={s._id} hover>
+                  {/* Tên dịch vụ đậm, mô tả nhỏ màu xám bên dưới; dịch vụ mặc định có nhãn riêng */}
+                  <TableCell>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                      <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{s.name}</Typography>
+                      {s.isDefaultInspection && <Chip size="small" label="Mặc định" color="info" sx={{ height: 20 }} />}
+                    </Box>
+                    {s.description && (
+                      <Typography sx={{ fontSize: 13, color: "text.secondary" }}>{s.description}</Typography>
+                    )}
+                  </TableCell>
+                  {/* Loại xe kèm biểu tượng xe máy / ô tô */}
+                  <TableCell>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, color: "text.secondary" }}>
+                      {s.vehicleType === "car" ? <DirectionsCarIcon sx={{ fontSize: 18 }} /> : <TwoWheelerIcon sx={{ fontSize: 18 }} />}
+                      <Typography sx={{ fontSize: 14, color: "text.primary" }}>{VEHICLE_LABELS[s.vehicleType]}</Typography>
+                    </Box>
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700 }}>
+                    {formatPrice(s.price)}
+                  </TableCell>
+                  <TableCell align="right">{s.estimatedMinutes} phút</TableCell>
+                  <TableCell>
+                    <Chip
+                      size="small"
+                      label={s.isActive ? "Đang hiển thị" : "Đã ẩn"}
+                      color={s.isActive ? "success" : "default"}
+                    />
+                  </TableCell>
+                  <TableCell align="center">
+                    <Tooltip title="Sửa">
+                      <IconButton onClick={() => handleEdit(s)}>
+                        <EditIcon />
                       </IconButton>
-                    </span>
-                  </Tooltip>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
-
-      {/* Chỉ gắn hộp thoại khi mở → mỗi lần mở form được khởi tạo lại từ đầu */}
+                    </Tooltip>
+                    {/* Dịch vụ kiểm tra mặc định không được xóa → khóa nút */}
+                    <Tooltip title={s.isDefaultInspection ? "Dịch vụ mặc định, không thể xóa" : "Xóa"}>
+                      <span>
+                        <IconButton
+                          color="error"
+                          onClick={() => handleDelete(s)}
+                          disabled={s.isDefaultInspection}
+                        >
+                          <DeleteIcon />
+                        </IconButton>
+                      </span>
+                    </Tooltip>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Paper>
       {dialogOpen && (
         <ServiceFormDialog service={editing} onClose={() => setDialogOpen(false)} onSubmit={handleSave} />
       )}

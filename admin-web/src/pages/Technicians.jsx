@@ -24,12 +24,15 @@ import {
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import LockIcon from "@mui/icons-material/Lock";
+import StarIcon from "@mui/icons-material/Star";
 import LockOpenIcon from "@mui/icons-material/LockOpen";
 import technicianApi from "../api/technicianApi";
 import userApi from "../api/userApi";
 import TechnicianFormDialog from "../components/TechnicianFormDialog";
 import PendingTechnicians from "../components/PendingTechnicians";
-
+import PageHeader from "../components/PageHeader";
+import SearchBox from "../components/SearchBox";
+import PersonCell from "../components/PersonCell";
 // Đổi mã chuyên môn sang tiếng Việt
 const SPECIALTY_LABELS = { motorbike: "Xe máy", car: "Ô tô", both: "Xe máy + Ô tô" };
 
@@ -108,22 +111,23 @@ export default function Technicians() {
     }
   };
 
-  return (
+    return (
     <Box>
-      {/* Tiêu đề + nút thêm (chỉ hiện ở tab Đã duyệt) */}
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1 }}>
-        <Typography variant="h5" sx={{ fontWeight: 600 }}>
-          Quản lý kỹ thuật viên
-        </Typography>
-        {tab === "approved" && (
-          <Button variant="contained" startIcon={<AddIcon />} onClick={handleAdd}>
-            Thêm kỹ thuật viên
-          </Button>
-        )}
-      </Box>
+      {/* Tiêu đề + nút thêm (nút chỉ hiện ở tab Đã duyệt) */}
+      <PageHeader
+        title="Kỹ thuật viên"
+        subtitle={`${technicians.length} kỹ thuật viên đã duyệt`}
+        action={
+          tab === "approved" && (
+            <Button variant="contained" startIcon={<AddIcon />} onClick={handleAdd}>
+              Thêm kỹ thuật viên
+            </Button>
+          )
+        }
+      />
 
-      {/* Hai tab: value của Tab khớp với state tab */}
-      <Tabs value={tab} onChange={(e, value) => setTab(value)} sx={{ mb: 2 }}>
+      {/* Hai tab: value của Tab khớp với state tab; đường kẻ mảnh bên dưới */}
+      <Tabs value={tab} onChange={(e, value) => setTab(value)} sx={{ mb: 2, borderBottom: "1px solid", borderColor: "divider" }}>
         <Tab value="approved" label="Đã duyệt" />
         <Tab value="pending" label="Chờ duyệt" />
       </Tabs>
@@ -134,109 +138,112 @@ export default function Technicians() {
       {/* ===== Tab Đã duyệt ===== */}
       {tab === "approved" && (
         <>
-          <TextField
-            size="small"
-            label="Tìm theo tên, SĐT, email"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            sx={{ width: 320, bgcolor: "white", mb: 2 }}
-          />
-
           {loadError && <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>}
 
-          <TableContainer component={Paper}>
-            <Table>
-              <TableHead>
-                <TableRow sx={{ bgcolor: "#f8fafc" }}>
-                  <TableCell>Kỹ thuật viên</TableCell>
-                  <TableCell>Số điện thoại</TableCell>
-                  <TableCell>Chuyên môn</TableCell>
-                  <TableCell>Kỹ năng</TableCell>
-                  <TableCell align="right">Bán kính</TableCell>
-                  <TableCell>Đánh giá</TableCell>
-                  <TableCell>Trạng thái</TableCell>
-                  <TableCell align="center">Thao tác</TableCell>
-                </TableRow>
-              </TableHead>
+          {/* Ô tìm kiếm và bảng nằm chung một khung trắng */}
+          <Paper>
+            <Box sx={{ p: 2, borderBottom: "1px solid", borderColor: "divider" }}>
+              <SearchBox value={search} onChange={setSearch} placeholder="Tìm theo tên, SĐT, email" />
+            </Box>
 
-              <TableBody>
-                {loading && (
+            <TableContainer>
+              <Table>
+                <TableHead>
                   <TableRow>
-                    <TableCell colSpan={8} align="center">
-                      <CircularProgress size={28} />
-                    </TableCell>
+                    <TableCell>Kỹ thuật viên</TableCell>
+                    <TableCell>Số điện thoại</TableCell>
+                    <TableCell>Chuyên môn</TableCell>
+                    <TableCell>Kỹ năng</TableCell>
+                    <TableCell align="right">Bán kính</TableCell>
+                    <TableCell>Đánh giá</TableCell>
+                    <TableCell>Trạng thái</TableCell>
+                    <TableCell align="center">Thao tác</TableCell>
                   </TableRow>
-                )}
+                </TableHead>
 
-                {!loading && technicians.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={8} align="center">
-                      Chưa có kỹ thuật viên nào
-                    </TableCell>
-                  </TableRow>
-                )}
+                <TableBody>
+                  {loading && (
+                    <TableRow>
+                      <TableCell colSpan={8} align="center" sx={{ py: 6 }}>
+                        <CircularProgress size={28} />
+                      </TableCell>
+                    </TableRow>
+                  )}
 
-                {technicians.map((t) => (
-                  <TableRow key={t._id} hover>
-                    <TableCell>
-                      <Typography sx={{ fontWeight: 500 }}>{t.fullName}</Typography>
-                      <Typography variant="body2" sx={{ color: "text.secondary" }}>
-                        {t.email || "—"}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>{t.phone || "—"}</TableCell>
+                  {!loading && technicians.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={8} align="center" sx={{ py: 6, color: "text.secondary" }}>
+                        Chưa có kỹ thuật viên nào
+                      </TableCell>
+                    </TableRow>
+                  )}
 
-                    {/* profile = null: người tự đăng ký chưa được bổ sung hồ sơ */}
-                    <TableCell>
-                      {t.profile ? (
-                        SPECIALTY_LABELS[t.profile.specialty]
-                      ) : (
-                        <Chip size="small" color="warning" label="Chưa có hồ sơ" />
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {t.profile?.skills?.length ? `${t.profile.skills.length} dịch vụ` : "—"}
-                    </TableCell>
-                    <TableCell align="right">{t.profile ? `${t.profile.radiusKm} km` : "—"}</TableCell>
-                    <TableCell>
-                      {t.profile?.ratingCount
-                        ? `${t.profile.ratingAvg.toFixed(1)} ★ (${t.profile.ratingCount})`
-                        : "Chưa có"}
-                    </TableCell>
+                  {technicians.map((t) => (
+                    <TableRow key={t._id} hover>
+                      <TableCell>
+                        <PersonCell name={t.fullName} secondary={t.email || "Chưa có email"} />
+                      </TableCell>
+                      <TableCell>{t.phone || "—"}</TableCell>
 
-                    {/* Trạng thái: khóa / hoạt động, kèm nhắc chưa đổi mật khẩu tạm */}
-                    <TableCell>
-                      <Stack direction="row" spacing={0.5}>
-                        <Chip
-                          size="small"
-                          label={t.isLocked ? "Đã khóa" : "Hoạt động"}
-                          color={t.isLocked ? "error" : "success"}
-                        />
-                        {t.mustChangePassword && <Chip size="small" variant="outlined" label="Chưa đổi MK" />}
-                      </Stack>
-                    </TableCell>
+                      {/* profile = null: người tự đăng ký chưa được bổ sung hồ sơ */}
+                      <TableCell>
+                        {t.profile ? (
+                          SPECIALTY_LABELS[t.profile.specialty]
+                        ) : (
+                          <Chip size="small" color="warning" label="Chưa có hồ sơ" />
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {t.profile?.skills?.length ? `${t.profile.skills.length} dịch vụ` : "—"}
+                      </TableCell>
+                      <TableCell align="right">{t.profile ? `${t.profile.radiusKm} km` : "—"}</TableCell>
+                      {/* Sao vàng + điểm trung bình + số lượt; chưa có ai đánh giá thì chữ xám */}
+                      <TableCell>
+                        {t.profile?.ratingCount ? (
+                          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                            <StarIcon sx={{ fontSize: 18, color: "#f59e0b" }} />
+                            <b>{t.profile.ratingAvg.toFixed(1)}</b>
+                            <Typography component="span" sx={{ fontSize: 13, color: "text.secondary" }}>
+                              ({t.profile.ratingCount})
+                            </Typography>
+                          </Box>
+                        ) : (
+                          <Typography sx={{ fontSize: 14, color: "text.disabled" }}>Chưa có</Typography>
+                        )}
+                      </TableCell>
 
-                    <TableCell align="center">
-                      <Tooltip title="Sửa">
-                        <IconButton onClick={() => handleEdit(t)}>
-                          <EditIcon />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title={t.isLocked ? "Mở khóa" : "Khóa tài khoản"}>
-                        <IconButton color={t.isLocked ? "success" : "error"} onClick={() => handleToggleLock(t)}>
-                          {t.isLocked ? <LockOpenIcon /> : <LockIcon />}
-                        </IconButton>
-                      </Tooltip>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+                      {/* Trạng thái: khóa / hoạt động, kèm nhắc chưa đổi mật khẩu tạm */}
+                      <TableCell>
+                        <Stack direction="row" spacing={0.5}>
+                          <Chip
+                            size="small"
+                            label={t.isLocked ? "Đã khóa" : "Hoạt động"}
+                            color={t.isLocked ? "error" : "success"}
+                          />
+                          {t.mustChangePassword && <Chip size="small" variant="outlined" label="Chưa đổi MK" />}
+                        </Stack>
+                      </TableCell>
+
+                      <TableCell align="center">
+                        <Tooltip title="Sửa">
+                          <IconButton onClick={() => handleEdit(t)}>
+                            <EditIcon />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title={t.isLocked ? "Mở khóa" : "Khóa tài khoản"}>
+                          <IconButton color={t.isLocked ? "success" : "error"} onClick={() => handleToggleLock(t)}>
+                            {t.isLocked ? <LockOpenIcon /> : <LockIcon />}
+                          </IconButton>
+                        </Tooltip>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Paper>
         </>
       )}
-
-      {/* Chỉ gắn hộp thoại khi mở → mỗi lần mở form được khởi tạo lại */}
       {dialogOpen && (
         <TechnicianFormDialog technician={editing} onClose={() => setDialogOpen(false)} onSubmit={handleSave} />
       )}
