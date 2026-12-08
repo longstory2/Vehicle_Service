@@ -163,7 +163,7 @@ export default function Dashboard() {
           title="Tổng đơn hàng"
           value={totals.orders}
           icon={<ReceiptLongIcon />}
-          color="#3b82f6"
+          color="#2563eb"
           subtitle={`${totals.completedOrders} hoàn thành · ${totals.cancelledOrders} đã hủy`}
           onClick={() => navigate("/orders")}
         />

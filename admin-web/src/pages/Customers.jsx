@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   Box,
-  Typography,
-  TextField,
   Paper,
   Table,
   TableHead,
@@ -41,7 +39,7 @@ export default function Customers() {
       // Hiện câu báo lỗi thật từ server (nếu có) để dễ tìm nguyên nhân
       setLoadError(
         err.response?.data?.message ||
-          "Không tải được danh sách kỹ thuật viên. Kiểm tra server (cổng 5000) đã chạy chưa."
+          "Không tải được danh sách khách hàng. Kiểm tra server (cổng 5000) đã chạy chưa."
       );
     } finally {
       setLoading(false);
