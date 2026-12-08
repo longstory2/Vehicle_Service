@@ -1,0 +1,12 @@
+{
+  "name": "vehicle-service-simulation",
+  "version": "1.0.0",
+  "description": "Mô phỏng sự kiện rời rạc so sánh các chiến lược ghép cặp kỹ thuật viên",
+  "type": "module",
+  "scripts": {
+    "compare": "node run.js compare",
+    "fleet": "node run.js fleet",
+    "sensitivity": "node run.js sensitivity",
+    "all": "node run.js all"
+  }
+}
