@@ -51,10 +51,6 @@ function SectionTitle({ children }) {
   );
 }
 
-// Props:
-//  - orderId: _id đơn cần xem
-//  - onClose: đóng hộp thoại
-//  - onCancelled: gọi sau khi admin hủy đơn thành công (để trang cha tải lại bảng)
 // Trạng thái thanh toán của đơn → { label, color, paidAt }
 // Tiền mặt: đã thanh toán khi KTV xác nhận đã thu; VNPay: khi server nhận IPN thành công (mã 00)
 function getPaymentStatus(order) {
@@ -82,6 +78,11 @@ function getPaymentStatus(order) {
   // Đơn chưa hoàn thành thì chưa tới bước thanh toán
   return { label: "Chưa tới bước thanh toán", color: "default" };
 }
+
+// Props:
+//  - orderId: _id đơn cần xem
+//  - onClose: đóng hộp thoại
+//  - onCancelled: gọi sau khi admin hủy đơn thành công (để trang cha tải lại bảng)
 export default function OrderDetailDialog({ orderId, onClose, onCancelled }) {
   const [order, setOrder] = useState(null);
   const [error, setError] = useState("");
@@ -231,7 +232,7 @@ export default function OrderDetailDialog({ orderId, onClose, onCancelled }) {
               </Alert>
             )}
             <InfoRow label="Tổng tiền" value={formatPrice(order.totalPrice)} />
-            
+
             <Divider sx={{ mt: 2 }} />
 
             {/* Thanh toán: phương thức, trạng thái, thời điểm trả; đơn VNPay có thêm thông tin giao dịch */}
@@ -307,7 +308,7 @@ export default function OrderDetailDialog({ orderId, onClose, onCancelled }) {
                   </TableBody>
                 </Table>
               </>
-            )}            
+            )}
             {/* Xếp hạng kỹ thuật viên theo thuật toán ghép cặp */}
             <Divider sx={{ mt: 2 }} />
             <SectionTitle>Xếp hạng kỹ thuật viên (thuật toán SAW)</SectionTitle>
