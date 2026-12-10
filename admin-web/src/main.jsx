@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { CssBaseline, ThemeProvider } from "@mui/material";
 import App from "./App.jsx";
 import theme from "./theme.js";
+import ConfirmProvider from "./components/ConfirmProvider.jsx";
 // Font Be Vietnam Pro (cài bằng npm, không phụ thuộc mạng): 4 độ đậm dùng trong theme
 import "@fontsource/be-vietnam-pro/400.css";
 import "@fontsource/be-vietnam-pro/500.css";
@@ -16,7 +17,10 @@ createRoot(document.getElementById("root")).render(
     <ThemeProvider theme={theme}>
       {/* CssBaseline: xóa lề mặc định của trình duyệt, đặt nền và font thống nhất */}
       <CssBaseline />
-      <App />
+      {/* ConfirmProvider: hộp xác nhận dùng chung (khóa, xóa, hủy...) thay cho window.confirm */}
+      <ConfirmProvider>
+        <App />
+      </ConfirmProvider>
     </ThemeProvider>
   </StrictMode>
 );

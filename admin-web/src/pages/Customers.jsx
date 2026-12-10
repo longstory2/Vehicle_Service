@@ -21,6 +21,7 @@ import userApi from "../api/userApi";
 import PageHeader from "../components/PageHeader";
 import SearchBox from "../components/SearchBox";
 import PersonCell from "../components/PersonCell";
+import useConfirm from "../hooks/useConfirm";
 
 export default function Customers() {
   const [customers, setCustomers] = useState([]);
@@ -28,6 +29,7 @@ export default function Customers() {
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [toast, setToast] = useState(null); // { message, severity } hoặc null
+  const confirm = useConfirm(); // hộp xác nhận dùng chung
 
   // Tải danh sách khách hàng theo ô tìm kiếm
   const loadCustomers = useCallback(async () => {
@@ -53,10 +55,22 @@ export default function Customers() {
   // Khóa / mở khóa tài khoản khách hàng
   const handleToggleLock = async (customer) => {
     const willLock = !customer.isLocked;
-    const question = willLock
-      ? `Khóa tài khoản "${customer.fullName}"? Khách hàng sẽ không đăng nhập và đặt đơn được nữa.`
-      : `Mở khóa tài khoản "${customer.fullName}"?`;
-    if (!window.confirm(question)) return;
+    const ok = await confirm(
+      willLock
+        ? {
+            title: "Khóa tài khoản?",
+            message: `"${customer.fullName}" sẽ không đăng nhập và đặt đơn được nữa.`,
+            confirmText: "Khóa tài khoản",
+            color: "error",
+          }
+        : {
+            title: "Mở khóa tài khoản?",
+            message: `"${customer.fullName}" sẽ đăng nhập và đặt đơn lại bình thường.`,
+            confirmText: "Mở khóa",
+            color: "success",
+          }
+    );
+    if (!ok) return;
 
     try {
       const res = await userApi.setLock(customer._id, willLock);
@@ -139,6 +153,22 @@ export default function Customers() {
           </Table>
         </TableContainer>
       </Paper>
+
+      {/* Thông báo góc phải dưới sau khi khóa / mở khóa */}
+      <Snackbar
+        open={Boolean(toast)}
+        autoHideDuration={3000}
+        onClose={() => setToast(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        {toast ? (
+          <Alert severity={toast.severity} variant="filled" onClose={() => setToast(null)}>
+            {toast.message}
+          </Alert>
+        ) : (
+          <span />
+        )}
+      </Snackbar>
     </Box>
   );
 }
