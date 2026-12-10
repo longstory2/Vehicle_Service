@@ -12,10 +12,12 @@ import { router, useLocalSearchParams } from "expo-router";
 import { apiRequest } from "../../../../utils/api";
 import { subscribeOrderUpdates } from "../../../../utils/socket";
 import BackButton from "../../../../components/BackButton";
+import { formatOrderId } from "../../../../utils/orderId";
 import * as WebBrowser from "expo-web-browser";
 
 type Order = {
   _id: string;
+  displayId?: string;
   status: string;
   estimatedPrice: number;
   totalPrice?: number;
@@ -220,16 +222,27 @@ const Bill = () => {
       <ScrollView contentContainerClassName="gap-3 p-3.5 pb-8" showsVerticalScrollIndicator={false}>
         <View className="gap-2.5 rounded-xl bg-white p-4">
           <Text className="text-lg font-bold text-[#111111]">Chi tiết đơn</Text>
-          <Text className="text-[15px] text-[#444444]">Mã đơn: {order._id}</Text>
-          <Text className="text-[15px] text-[#444444]">Dịch vụ: {serviceName}</Text>
+
           <Text className="text-[15px] text-[#444444]">
-            Xe: {[order.serviceDetails.vehicleType, order.serviceDetails.vehicleMake]
+            <Text className="font-bold">Mã đơn</Text>: {formatOrderId(order._id, order.displayId)}
+          </Text>
+
+          <Text className="text-[15px] text-[#444444]">
+            <Text className="font-bold">Dịch vụ</Text>: {serviceName}
+          </Text>
+
+          <Text className="text-[15px] text-[#444444]">
+            <Text className="font-bold">Xe</Text>: {[order.serviceDetails.vehicleType, order.serviceDetails.vehicleMake]
               .filter(Boolean)
               .join(" ") || "Chưa cung cấp"}
           </Text>
-          <Text className="text-[15px] text-[#444444]">Biển số: {order.serviceDetails.plate || "Chưa cung cấp"}</Text>
+
           <Text className="text-[15px] text-[#444444]">
-            Kỹ thuật viên: {order.technicianId?.fullName || "Chưa có thông tin"}
+            <Text className="font-bold">Biển số</Text>: {order.serviceDetails.plate || "Chưa cung cấp"}
+          </Text>
+
+          <Text className="text-[15px] text-[#444444]">
+            <Text className="font-bold">Kỹ thuật viên</Text>: {order.technicianId?.fullName || "Chưa có thông tin"}
           </Text>
         </View>
 
@@ -251,15 +264,18 @@ const Bill = () => {
             <Text className="text-[17px] font-bold text-[#111111]">Tổng cộng</Text>
             <Text className="text-lg font-bold text-[#d92d20]">{formatCurrency(total)}</Text>
           </View>
+
           <Text className="text-[15px] text-[#444444]">
-            Phương thức thanh toán: {paymentMethodLabels[order.paymentMethod] ?? order.paymentMethod}
+            <Text className="font-bold">Phương thức thanh toán</Text>: {paymentMethodLabels[order.paymentMethod] ?? order.paymentMethod}
           </Text>
+
           <Text className="text-[15px] text-[#444444]">
-            Trạng thái đơn: {order.status === "COMPLETED" ? "Hoàn thành" : order.status}
+            <Text className="font-bold">Trạng thái đơn</Text>: {order.status === "COMPLETED" ? "Hoàn thành" : order.status}
           </Text>
+
           {order.completedAt ? (
             <Text className="text-[15px] text-[#444444]">
-              Thời gian hoàn thành: {new Date(order.completedAt).toLocaleString("vi-VN")}
+              <Text className="font-bold">Thời gian hoàn thành</Text>: {new Date(order.completedAt).toLocaleString("vi-VN")}
             </Text>
           ) : null}
 

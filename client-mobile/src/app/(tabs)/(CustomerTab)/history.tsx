@@ -3,8 +3,10 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } fr
 import { router, useFocusEffect } from "expo-router";
 import { apiRequest } from "../../../../utils/api";
 import CustomerTabBar from "../../../../components/CustomerTabBar";
+import { formatOrderId } from "../../../../utils/orderId";
 type Order = {
     _id: string;
+    displayId?: string;
     status: string;
     createdAt: string;
     completedAt?: string | null;
@@ -92,7 +94,7 @@ const CustomerHistory = () => {
                                 </Text>
                                 <Text className="font-bold text-[#16835d]">{statusLabels[item.status] ?? item.status}</Text>
                             </View>
-                            <Text className="text-xs text-[#777777]">Mã đơn: {item._id}</Text>
+                            <Text className="text-xs text-[#777777]">Mã đơn: {formatOrderId(item._id, item.displayId)}</Text>
                             <Text className="text-sm text-[#333333]">Biển số: {details.plate || "Chưa cung cấp"}</Text>
                             <Text className="text-sm text-[#333333]">Địa chỉ: {item.address}</Text>
                             {item.technicianId?.fullName ? (

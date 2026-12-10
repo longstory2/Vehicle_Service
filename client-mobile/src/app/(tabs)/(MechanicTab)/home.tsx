@@ -102,9 +102,11 @@ const MechanicHome = () => {
         pickupAddress,
         isSearchingLocation,
         locationError,
+        addressSuggestions,
         handlePickupAddressChange,
         setPickupLocationFromCoordinates,
         searchPickupLocation,
+        selectAddressSuggestion,
     } = useLocationSearch();
     const [activeOrder, setActiveOrder] = useState<ActiveOrder | null>(null);
     const [technicianLocation, setTechnicianLocation] = useState<PickupLocation | null>(null);
@@ -192,10 +194,11 @@ const MechanicHome = () => {
             );
         }
     };
+    // Khi bấm nút GPS: tìm địa chỉ gần nhất trước rồi cập nhật nội dung ô nhập.
     const requestCurrentLocation = async () => {
         try {
             const { latitude, longitude } = await getCurrentLocation();
-            setPickupLocationFromCoordinates(latitude, longitude);
+            await setPickupLocationFromCoordinates(latitude, longitude);
             Alert.alert("Đã lấy vị trí", "Vị trí hiện tại đã được hiển thị trên bản đồ.");
         } catch (error) {
             Alert.alert(
@@ -887,47 +890,78 @@ const MechanicHome = () => {
                 <LeafletMap location={pickupLocation} />
             </View>
 
-            <View className="absolute top-0 left-0 right-0 z-10 flex-row items-center gap-2 p-4 pt-12">
-                {/* Ô nhập địa chỉ (TextInput) */}
-                <View className="h-[52px] flex-1 flex-row items-center rounded-[14px] bg-white px-3 shadow-md">
-                    <Image
-                        source={icons.location}
-                        resizeMode="contain"
-                        className="mr-2 h-6 w-6" />
-                    <View>
-                        <TextInput
-                            accessibilityLabel="Địa chỉ điểm của kỹ thuật viên"
-                            editable={!isSearchingLocation}
-                            onChangeText={handlePickupAddressChange}
-                            onSubmitEditing={() => void searchPickupLocation()}
-                            placeholder="Nhập vị trí cần tìm"
-                            placeholderTextColor="#858585"
-                            returnKeyType="search"
-                            value={pickupAddress}
-                            className="flex-1 p-0 text-sm font-semibold text-[#333333]" />
+            <View className="absolute top-0 left-0 right-0 z-10 flex-col gap-2 p-4 pt-12">
+                <View className="flex-row items-center gap-2">
+                    {/* Ô nhập địa chỉ (TextInput) */}
+                    <View className="h-[52px] flex-1 flex-row items-center rounded-[14px] bg-white px-3 shadow-md">
+                        <Image
+                            source={icons.location}
+                            resizeMode="contain"
+                            className="mr-2 h-6 w-6" />
+                        <View className="flex-1 flex-row items-center">
+                            <TextInput
+                                accessibilityLabel="Địa chỉ điểm của kỹ thuật viên"
+                                editable={!isSearchingLocation}
+                                onChangeText={handlePickupAddressChange}
+                                onSubmitEditing={() => void searchPickupLocation()}
+                                placeholder="Nhập vị trí cần tìm"
+                                placeholderTextColor="#858585"
+                                returnKeyType="search"
+                                value={pickupAddress}
+                                className="flex-1 p-0 text-sm font-semibold text-[#333333]" />
+                            {/* Nút xóa nhanh nội dung địa chỉ, đặt ngay cạnh ô nhập. */}
+                            {pickupAddress.length > 0 && !isSearchingLocation ? (
+                                <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Xóa địa chỉ"
+                                    onPress={() => handlePickupAddressChange("")}
+                                    className="ml-2 h-8 w-8 items-center justify-center rounded-full bg-[#f2f2f2]">
+                                    <Text className="text-lg text-[#666666]">x</Text>
+                                </Pressable>
+                            ) : null}
+                        </View>
                     </View>
+
+                    {/* Nút Tìm */}
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Tìm địa chỉ trên bản đồ"
+                        disabled={isSearchingLocation}
+                        onPress={() => void searchPickupLocation()}
+                        className="h-[52px] min-w-[52px] items-center justify-center rounded-[14px] bg-[#e8f5ef] shadow-md">
+                        {isSearchingLocation ? (
+                            <ActivityIndicator color="#4fa185" />
+                        ) : (
+                            <Text className="text-sm font-bold text-[#16835d]">Tìm</Text>
+                        )}
+                    </Pressable>
                 </View>
 
-                {/* Nút Tìm */}
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Tìm địa chỉ trên bản đồ"
-                    disabled={isSearchingLocation}
-                    onPress={() => void searchPickupLocation()}
-                    className="h-[52px] min-w-[52px] items-center justify-center rounded-[14px] bg-[#e8f5ef] shadow-md">
-                    {isSearchingLocation ? (
-                        <ActivityIndicator color="#4fa185" />
-                    ) : (
-                        <Text className="text-sm font-bold text-[#16835d]">Tìm</Text>
-                    )}
-                </Pressable>
-            </View>
+                {/* Danh sách gợi ý địa chỉ kiểu Google Maps dùng dữ liệu OpenStreetMap/Nominatim. */}
+                {addressSuggestions.length > 0 ? (
+                    <View className="overflow-hidden rounded-[12px] bg-white shadow-md">
+                        {addressSuggestions.map((suggestion) => (
+                            <Pressable
+                                key={suggestion.placeId}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Chọn địa chỉ ${suggestion.displayName}`}
+                                onPress={() => selectAddressSuggestion(suggestion)}
+                                className="border-b border-[#eeeeee] px-3 py-2.5"
+                            >
+                                <Text numberOfLines={2} className="text-[13px] text-[#333333]">
+                                    {suggestion.displayName}
+                                </Text>
+                            </Pressable>
+                        ))}
+                    </View>
+                ) : null}
 
-            {locationError ? (
-                <Text accessibilityRole="alert" className="mt-2 rounded-[10px] bg-white px-3 py-2 text-[13px] text-[#b42318]">
-                    {locationError}
-                </Text>
-            ) : null}
+                {locationError ? (
+                    <Text accessibilityRole="alert" className="rounded-[10px] bg-white px-3 py-2 text-[13px] text-[#b42318] shadow-md">
+                        {locationError}
+                    </Text>
+                ) : null}
+            </View>
 
             {/* Tabsbar của home */}
             <View className="absolute bottom-0 left-0 right-0 p-4 pb-8">
