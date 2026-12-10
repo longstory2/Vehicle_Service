@@ -743,6 +743,72 @@ export const rateCustomer = async (req, res) => {
     res.json({ success: true, data: result.order });
 };
 
+export const switchVnpayToCash = async (req, res) => {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+        return res.status(400).json({
+            success: false,
+            message: "Mã đơn hàng không hợp lệ",
+        });
+    }
+
+    const order = await Order.findOneAndUpdate(
+        {
+            _id: id,
+            technicianId: req.user._id,
+            status: "COMPLETED",
+            paymentMethod: "vnpay",
+            "onlinePayment.paidAt": null,
+        },
+        {
+            $set: {
+                paymentMethod: "cash",
+                cashPaymentConfirmedAt: null,
+                onlinePayment: null,
+            },
+        },
+        { returnDocument: "after" },
+    ).populate("customerId", "fullName phone");
+
+    if (!order) {
+        const existing = await Order.findOne({
+            _id: id,
+            technicianId: req.user._id,
+        });
+        if (!existing) {
+            return res.status(404).json({
+                success: false,
+                message: "Không tìm thấy đơn hàng được giao cho bạn",
+            });
+        }
+        if (existing.status !== "COMPLETED") {
+            return res.status(409).json({
+                success: false,
+                message: "Chỉ có thể đổi phương thức sau khi đơn hoàn thành",
+            });
+        }
+        if (existing.paymentMethod !== "vnpay") {
+            return res.status(409).json({
+                success: false,
+                message: "Chỉ có thể đổi đơn VNPay chưa thanh toán sang tiền mặt",
+            });
+        }
+        if (existing.onlinePayment?.paidAt) {
+            return res.status(409).json({
+                success: false,
+                message: "Đơn VNPay đã thanh toán thành công, không thể đổi sang tiền mặt",
+            });
+        }
+    }
+
+    res.json({
+        success: true,
+        message: "Đã chuyển đơn sang thanh toán tiền mặt",
+        data: order,
+    });
+};
+
 export const confirmCashPayment = async (req, res) => {
     const { id } = req.params;
 

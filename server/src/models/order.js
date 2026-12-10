@@ -152,8 +152,17 @@ const orderSchema = new mongoose.Schema(
             default: null,
         },
     },
-     { timestamps: true }
+    {
+        timestamps: true,
+        // Ma hien thi dung chung tren mobile/admin; _id day du van duoc giu cho API.
+        toJSON: { virtuals: true },
+        toObject: { virtuals: true },
+    }
 );
+
+orderSchema.virtual("displayId").get(function () {
+    return `#${String(this._id).slice(-6).toUpperCase()}`;
+});
 
 // Mỗi khi một đơn được tạo hoặc sửa → báo thời gian thực cho người liên quan
 // Bắt được: Order.create(), order.save(), Order.findOneAndUpdate()
