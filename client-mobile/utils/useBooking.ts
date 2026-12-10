@@ -107,19 +107,22 @@ export const useBooking = (details: BookingDetails) => {
         pickupLocation,
         locationError,
         isSearchingLocation,
+        addressSuggestions,
         handlePickupAddressChange,
         setPickupLocationFromCoordinates,
         searchPickupLocation,
+        selectAddressSuggestion,
     } = useLocationSearch();
     const [selectedOption, setSelectedOption] = useState<BookingDetails["paymentMethod"]>(
         details.paymentMethod,
     );
     const navigatedInvoiceId = useRef<string | null>(null);
 
+    // Khi bấm nút GPS: tìm địa chỉ gần nhất trước rồi cập nhật nội dung ô nhập.
     const requestCurrentLocation = async () => {
         try {
             const { latitude, longitude } = await getCurrentLocation();
-            setPickupLocationFromCoordinates(latitude, longitude);
+            await setPickupLocationFromCoordinates(latitude, longitude);
             Alert.alert("Đã lấy vị trí", "Vị trí hiện tại đã được hiển thị trên bản đồ.");
         } catch (error) {
             Alert.alert(
@@ -390,10 +393,12 @@ export const useBooking = (details: BookingDetails) => {
         pickupLocation,
         locationError,
         isSearchingLocation,
+        addressSuggestions,
         selectedOption,
         setSelectedOption,
         handlePickupAddressChange,
         searchPickupLocation,
+        selectAddressSuggestion,
         requestCurrentLocation,
         submitBooking,
         cancelOrder,

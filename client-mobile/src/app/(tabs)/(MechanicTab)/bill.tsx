@@ -10,11 +10,13 @@ import {
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { apiRequest } from "../../../../utils/api";
+import { apiRequest, ApiError } from "../../../../utils/api";
 import BackButton from "../../../../components/BackButton";
+import { formatOrderId } from "../../../../utils/orderId";
 
 type Order = {
     _id: string;
+    displayId?: string;
     status: string;
     estimatedPrice: number;
     totalPrice?: number;
@@ -51,6 +53,7 @@ const Bill = () => {
     const [review, setReview] = useState("");
     const [submittingRating, setSubmittingRating] = useState(false);
     const [confirmingCashPayment, setConfirmingCashPayment] = useState(false);
+    const [switchingToCash, setSwitchingToCash] = useState(false);
 
     useEffect(() => {
         let active = true;
@@ -132,6 +135,46 @@ const Bill = () => {
         );
     };
 
+    const saveSwitchToCash = async () => {
+        if (!order || switchingToCash) return;
+        setSwitchingToCash(true);
+        try {
+            const updated = await apiRequest<Order>(`/orders/${order._id}/switch-vnpay-to-cash`, {
+                method: "PUT",
+            });
+            setOrder(updated);
+            Alert.alert("Đã thay đổi", "Đơn đã chuyển sang thanh toán tiền mặt.");
+        } catch (switchError) {
+            if (switchError instanceof ApiError && switchError.status === 404) {
+                Alert.alert(
+                    "Server chưa hỗ trợ thao tác này",
+                    "API đổi VNPay sang tiền mặt chưa được deploy. Hãy deploy code server mới lên Render rồi thử lại.",
+                );
+                return;
+            }
+            Alert.alert(
+                "Không thay đổi được phương thức",
+                switchError instanceof Error ? switchError.message : "Vui lòng thử lại.",
+            );
+        } finally {
+            setSwitchingToCash(false);
+        }
+    };
+
+    const switchToCash = () => {
+        Alert.alert(
+            "Thay đổi sang tiền mặt",
+            "Khách không thể thanh toán VNPay? Bạn có muốn chuyển đơn sang thanh toán tiền mặt?",
+            [
+                { text: "Không", style: "cancel" },
+                {
+                    text: "Thay đổi",
+                    onPress: () => void saveSwitchToCash(),
+                },
+            ],
+        );
+    };
+
     if (!orderId) {
         return (
             <SafeAreaView className="flex-1 items-center justify-center gap-3 p-5">
@@ -183,19 +226,25 @@ const Bill = () => {
             <ScrollView contentContainerClassName="gap-3 p-3.5 pb-8" showsVerticalScrollIndicator={false}>
                 <View className="gap-2.5 rounded-xl bg-white p-4">
                     <Text className="text-lg font-bold text-[#111111]">Chi tiết đơn</Text>
-                    <Text className="text-[15px] text-[#444444]">Mã đơn: {order._id}</Text>
+                    <Text className="text-[15px] text-[#444444]">
+                        <Text className="font-bold">Mã đơn</Text>: {formatOrderId(order._id, order.displayId)}
+                    </Text>
                     <Text className="text-[15px] text-[#444444]">Dịch vụ: {serviceName}</Text>
                     <Text className="text-[15px] text-[#444444]">
-                        Xe: {[order.serviceDetails.vehicleType, order.serviceDetails.vehicleMake]
+                        <Text className="font-bold">Xe</Text>: {[order.serviceDetails.vehicleType, order.serviceDetails.vehicleMake]
                             .filter(Boolean)
                             .join(" ") || "Chưa cung cấp"}
                     </Text>
-                    <Text className="text-[15px] text-[#444444]">Biển số: {order.serviceDetails.plate || "Chưa cung cấp"}</Text>
                     <Text className="text-[15px] text-[#444444]">
-                        Khách hàng: {order.customerId?.fullName || "Chưa có thông tin"}
+                        <Text className="font-bold">Biển số</Text>: {order.serviceDetails.plate || "Chưa cung cấp"}
                     </Text>
+
                     <Text className="text-[15px] text-[#444444]">
-                        Số điện thoại: {order.customerId?.phone || "Chưa cung cấp"}
+                        <Text className="font-bold">Khách hàng</Text>: {order.customerId?.fullName || "Chưa có thông tin"}
+                    </Text>
+
+                    <Text className="text-[15px] text-[#444444]">
+                        <Text className="font-bold">Số điện thoại</Text>: {order.customerId?.phone || "Chưa cung cấp"}
                     </Text>
                 </View>
 
@@ -230,9 +279,23 @@ const Bill = () => {
                     ) : null}
 
                     {order.paymentMethod === "vnpay" ? (
-                        <Text className="text-[15px] text-[#444444]">
-                            Trạng thái thanh toán: {order.onlinePayment?.paidAt ? "Khách đã thanh toán VNPay" : "Chờ khách thanh toán VNPay"}
-                        </Text>
+                        <>
+                            <Text className="text-[15px] text-[#444444]">
+                                Trạng thái thanh toán: {order.onlinePayment?.paidAt ? "Khách đã thanh toán VNPay" : "Chờ khách thanh toán VNPay"}
+                            </Text>
+                            {order.status === "COMPLETED" && !order.onlinePayment?.paidAt ? (
+                                <Pressable
+                                    accessibilityRole="button"
+                                    disabled={switchingToCash}
+                                    onPress={switchToCash}
+                                    className={`items-center rounded-[10px] p-3.5 ${switchingToCash ? "bg-[#b8d5f3]" : "bg-[#80b5f8]"}`}
+                                >
+                                    <Text className="text-base font-bold text-[#111111]">
+                                        {switchingToCash ? "Đang thay đổi..." : "Thay đổi qua tiền mặt"}
+                                    </Text>
+                                </Pressable>
+                            ) : null}
+                        </>
                     ) : null}
 
                     {order.paymentMethod === "cash" ? (
