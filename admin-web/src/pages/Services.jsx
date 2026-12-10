@@ -28,6 +28,7 @@ import serviceApi from "../api/serviceApi";
 import ServiceFormDialog from "../components/ServiceFormDialog";
 import PageHeader from "../components/PageHeader";
 import SearchBox from "../components/SearchBox";
+import useConfirm from "../hooks/useConfirm";
 
 // Đổi mã loại xe sang tiếng Việt để hiển thị
 const VEHICLE_LABELS = { motorbike: "Xe máy", car: "Ô tô" };
@@ -50,6 +51,7 @@ export default function Services() {
 
   // Thông báo nhỏ góc màn hình: { message, severity } hoặc null
   const [toast, setToast] = useState(null);
+  const confirm = useConfirm(); // hộp xác nhận dùng chung
 
   // Gọi API lấy danh sách theo bộ lọc hiện tại
   // useCallback: chỉ tạo lại hàm khi search/filterType đổi → useEffect bên dưới tự gọi lại
@@ -101,7 +103,13 @@ export default function Services() {
 
   // Xóa: hỏi xác nhận trước
   const handleDelete = async (service) => {
-    if (!window.confirm(`Xóa dịch vụ "${service.name}"?`)) return;
+    const ok = await confirm({
+      title: "Xóa dịch vụ?",
+      message: `Dịch vụ "${service.name}" sẽ bị xóa khỏi danh sách trên ứng dụng khách hàng.`,
+      confirmText: "Xóa dịch vụ",
+      color: "error",
+    });
+    if (!ok) return;
     try {
       await serviceApi.remove(service._id);
       setToast({ message: "Đã xóa dịch vụ", severity: "success" });

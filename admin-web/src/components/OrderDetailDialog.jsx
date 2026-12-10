@@ -24,6 +24,7 @@ import adminApi from "../api/adminApi";
 import OrderStatusChip from "./OrderStatusChip";
 import useOrderUpdates from "../hooks/useOrderUpdates";
 import CandidateRanking from "./CandidateRanking";
+import useConfirm from "../hooks/useConfirm";
 import {
   formatPrice,
   formatDateTime,
@@ -87,6 +88,7 @@ export default function OrderDetailDialog({ orderId, onClose, onCancelled }) {
   const [order, setOrder] = useState(null);
   const [error, setError] = useState("");
   const [cancelling, setCancelling] = useState(false);
+  const confirm = useConfirm(); // hộp xác nhận dùng chung
 
   // Mở hộp thoại: tải chi tiết đơn
   useEffect(() => {
@@ -106,7 +108,14 @@ export default function OrderDetailDialog({ orderId, onClose, onCancelled }) {
 
   // Admin hủy đơn: hỏi xác nhận trước
   const handleCancel = async () => {
-    if (!window.confirm(`Hủy đơn ${shortOrderId(order._id)}? Thao tác này không hoàn tác được.`)) return;
+    const ok = await confirm({
+      title: `Hủy đơn ${shortOrderId(order._id)}?`,
+      message: "Thao tác này không hoàn tác được. Khách hàng và kỹ thuật viên sẽ thấy đơn chuyển sang Đã hủy.",
+      confirmText: "Hủy đơn",
+      cancelText: "Giữ lại",
+      color: "error",
+    });
+    if (!ok) return;
     setCancelling(true);
     setError("");
     try {

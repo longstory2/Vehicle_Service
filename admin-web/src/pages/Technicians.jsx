@@ -32,6 +32,7 @@ import PendingTechnicians from "../components/PendingTechnicians";
 import PageHeader from "../components/PageHeader";
 import SearchBox from "../components/SearchBox";
 import PersonCell from "../components/PersonCell";
+import useConfirm from "../hooks/useConfirm";
 // Đổi mã chuyên môn sang tiếng Việt
 const SPECIALTY_LABELS = { motorbike: "Xe máy", car: "Ô tô", both: "Xe máy + Ô tô" };
 
@@ -49,6 +50,7 @@ export default function Technicians() {
 
   // Thông báo nhỏ góc màn hình: { message, severity } hoặc null
   const [toast, setToast] = useState(null);
+  const confirm = useConfirm(); // hộp xác nhận dùng chung
 
   // Tải danh sách đã duyệt theo ô tìm kiếm
   const loadTechnicians = useCallback(async () => {
@@ -96,10 +98,22 @@ export default function Technicians() {
   // Khóa / mở khóa: _id ở đây là _id tài khoản (users) nên dùng thẳng cho API khóa
   const handleToggleLock = async (technician) => {
     const willLock = !technician.isLocked;
-    const question = willLock
-      ? `Khóa tài khoản "${technician.fullName}"? Kỹ thuật viên sẽ không đăng nhập và nhận đơn được nữa.`
-      : `Mở khóa tài khoản "${technician.fullName}"?`;
-    if (!window.confirm(question)) return;
+    const ok = await confirm(
+      willLock
+        ? {
+            title: "Khóa tài khoản?",
+            message: `"${technician.fullName}" sẽ không đăng nhập và nhận đơn được nữa.`,
+            confirmText: "Khóa tài khoản",
+            color: "error",
+          }
+        : {
+            title: "Mở khóa tài khoản?",
+            message: `"${technician.fullName}" sẽ đăng nhập và nhận đơn lại bình thường.`,
+            confirmText: "Mở khóa",
+            color: "success",
+          }
+    );
+    if (!ok) return;
 
     try {
       const res = await userApi.setLock(technician._id, willLock);
