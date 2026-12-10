@@ -18,6 +18,7 @@ import {
   TableCell,
   Link,
   Rating,
+  Chip,
 } from "@mui/material";
 import adminApi from "../api/adminApi";
 import OrderStatusChip from "./OrderStatusChip";
@@ -54,6 +55,33 @@ function SectionTitle({ children }) {
 //  - orderId: _id đơn cần xem
 //  - onClose: đóng hộp thoại
 //  - onCancelled: gọi sau khi admin hủy đơn thành công (để trang cha tải lại bảng)
+// Trạng thái thanh toán của đơn → { label, color, paidAt }
+// Tiền mặt: đã thanh toán khi KTV xác nhận đã thu; VNPay: khi server nhận IPN thành công (mã 00)
+function getPaymentStatus(order) {
+  const online = order.onlinePayment || {};
+  if (order.paymentMethod === "cash" && order.cashPaymentConfirmedAt) {
+    return { label: "Đã thanh toán", color: "success", paidAt: order.cashPaymentConfirmedAt };
+  }
+  if (order.paymentMethod === "vnpay" && online.paidAt) {
+    return { label: "Đã thanh toán", color: "success", paidAt: online.paidAt };
+  }
+  if (order.status === "CANCELLED") {
+    return { label: "Không thanh toán (đơn đã hủy)", color: "default" };
+  }
+  // VNPay trả mã khác "00": giao dịch thất bại (khách hủy, thẻ lỗi...), khách có thể trả lại
+  if (order.paymentMethod === "vnpay" && online.responseCode && online.responseCode !== "00") {
+    return { label: `Giao dịch thất bại (mã ${online.responseCode})`, color: "error" };
+  }
+  // Đã tạo link VNPay nhưng chưa có kết quả
+  if (order.paymentMethod === "vnpay" && online.txnRef) {
+    return { label: "Đang chờ VNPay báo kết quả", color: "info" };
+  }
+  if (order.status === "COMPLETED") {
+    return { label: "Chưa thanh toán", color: "warning" };
+  }
+  // Đơn chưa hoàn thành thì chưa tới bước thanh toán
+  return { label: "Chưa tới bước thanh toán", color: "default" };
+}
 export default function OrderDetailDialog({ orderId, onClose, onCancelled }) {
   const [order, setOrder] = useState(null);
   const [error, setError] = useState("");
@@ -94,7 +122,8 @@ export default function OrderDetailDialog({ orderId, onClose, onCancelled }) {
   // Chỉ hủy được đơn chưa hoàn thành và chưa bị hủy
   const canCancel = order && !["COMPLETED", "CANCELLED"].includes(order.status);
   const details = order?.serviceDetails || {};
-
+  // Trạng thái thanh toán (chỉ tính khi đã tải xong đơn)
+  const payment = order ? getPaymentStatus(order) : null;
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="md">
       <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
@@ -202,7 +231,27 @@ export default function OrderDetailDialog({ orderId, onClose, onCancelled }) {
               </Alert>
             )}
             <InfoRow label="Tổng tiền" value={formatPrice(order.totalPrice)} />
-            <InfoRow label="Thanh toán" value={PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod} />
+            
+            <Divider sx={{ mt: 2 }} />
+
+            {/* Thanh toán: phương thức, trạng thái, thời điểm trả; đơn VNPay có thêm thông tin giao dịch */}
+            <SectionTitle>Thanh toán</SectionTitle>
+            <InfoRow label="Phương thức" value={PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod} />
+            <InfoRow
+              label="Trạng thái"
+              // component="span": Chip nằm trong thẻ <p> của InfoRow, dùng span để HTML hợp lệ
+              value={<Chip component="span" size="small" label={payment.label} color={payment.color} />}
+            />
+            <InfoRow label="Thanh toán lúc" value={formatDateTime(payment.paidAt)} />
+            {/* Chỉ hiện khi khách đã tạo giao dịch VNPay */}
+            {order.paymentMethod === "vnpay" && order.onlinePayment?.txnRef && (
+              <>
+                <InfoRow label="Số tiền giao dịch" value={formatPrice(order.onlinePayment.amount)} />
+                <InfoRow label="Mã tham chiếu" value={order.onlinePayment.txnRef} />
+                <InfoRow label="Mã GD VNPay" value={order.onlinePayment.transactionNo} />
+                <InfoRow label="Ngân hàng" value={order.onlinePayment.bankCode} />
+              </>
+            )}
 
             <Divider sx={{ mt: 2 }} />
 
