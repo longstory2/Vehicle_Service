@@ -16,6 +16,7 @@ import {
     startRepair,
     rateTechnician,
     rateCustomer,
+    switchVnpayToCash,
     confirmCashPayment,
     getCustomerOrders,
     rejectOrder,
@@ -43,6 +44,7 @@ router.put("/:id/repair", protect, authorize("technician"), startRepair);
 router.put("/:id/complete", protect, authorize("technician"), completeOrder);
 router.put("/:id/customer-rating", protect, authorize("customer"), rateTechnician);
 router.put("/:id/technician-rating", protect, authorize("technician"), rateCustomer);
+router.put("/:id/switch-vnpay-to-cash", protect, authorize("technician"), switchVnpayToCash);
 router.put("/:id/confirm-cash-payment", protect, authorize("technician"), confirmCashPayment);
 router.put("/:id/location", protect, authorize("technician"), updateTechnicianLocation);
 export default router;
