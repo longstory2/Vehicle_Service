@@ -743,6 +743,7 @@ export const rateCustomer = async (req, res) => {
     res.json({ success: true, data: result.order });
 };
 
+// Chuyển đổi sang tiền mặt
 export const switchVnpayToCash = async (req, res) => {
     const { id } = req.params;
 

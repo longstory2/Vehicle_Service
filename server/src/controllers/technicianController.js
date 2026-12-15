@@ -197,6 +197,27 @@ export const getMyAvailability = async (req, res) => {
   });
 };
 
+// [SETTING KỸ THUẬT VIÊN] Chỉ trả về hồ sơ của tài khoản đang đăng nhập.
+// Endpoint này dùng để màn setting hiển thị chuyên môn/kỹ năng ở chế độ chỉ xem,
+// không nhận userId/id kỹ thuật viên từ client để tránh xem dữ liệu người khác.
+export const getMyProfile = async (req, res) => {
+  const profile = await Technician.findOne({ userId: req.user._id }).populate(
+    "skills",
+    "name vehicleType"
+  );
+
+  res.json({
+    success: true,
+    data: profile
+      ? {
+        specialty: profile.specialty,
+        skills: profile.skills,
+        radiusKm: profile.radiusKm,
+      }
+      : null,
+  });
+};
+
 // GET /api/technicians/rating - Kỹ thuật viên xem điểm đánh giá của mình
 export const getMyRating = async (req, res) => {
   const [rating] = await Order.aggregate([
