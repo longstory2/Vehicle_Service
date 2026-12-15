@@ -229,7 +229,10 @@ const Bill = () => {
                     <Text className="text-[15px] text-[#444444]">
                         <Text className="font-bold">Mã đơn</Text>: {formatOrderId(order._id, order.displayId)}
                     </Text>
-                    <Text className="text-[15px] text-[#444444]">Dịch vụ: {serviceName}</Text>
+                    <Text className="text-[15px] text-[#444444]">
+                        <Text className="font-bold">Dịch vụ</Text>: {serviceName}
+                    </Text>
+
                     <Text className="text-[15px] text-[#444444]">
                         <Text className="font-bold">Xe</Text>: {[order.serviceDetails.vehicleType, order.serviceDetails.vehicleMake]
                             .filter(Boolean)
@@ -264,24 +267,28 @@ const Bill = () => {
                     ))}
                     <View className="mt-1.5 flex-row justify-between gap-3 border-t border-[#dddddd] pt-3">
                         <Text className="text-[17px] font-bold text-[#111111]">Tổng cộng</Text>
-                        <Text className="text-lg font-bold text-[#d92d20]">{formatCurrency(total)}</Text>
+                        <Text className={`text-lg font-bold ${canShowRating ? "text-[#027a48]" : "text-[#d92d20]"}`}>
+                            {formatCurrency(total)}
+                        </Text>
                     </View>
                     <Text className="text-[15px] text-[#444444]">
-                        Phương thức thanh toán: {paymentMethodLabels[order.paymentMethod] ?? order.paymentMethod}
+                        <Text className="font-bold">Phương thức thanh toán</Text>: {paymentMethodLabels[order.paymentMethod] ?? order.paymentMethod}
                     </Text>
+
                     <Text className="text-[15px] text-[#444444]">
-                        Trạng thái đơn: {order.status === "COMPLETED" ? "Hoàn thành" : order.status}
+                        <Text className="font-bold">Trạng thái đơn</Text>: {order.status === "COMPLETED" ? "Hoàn thành" : order.status}
                     </Text>
+
                     {order.completedAt ? (
                         <Text className="text-[15px] text-[#444444]">
-                            Thời gian hoàn thành: {new Date(order.completedAt).toLocaleString("vi-VN")}
+                            <Text className="font-bold">Thời gian hoàn thành</Text>: {new Date(order.completedAt).toLocaleString("vi-VN")}
                         </Text>
                     ) : null}
 
                     {order.paymentMethod === "vnpay" ? (
                         <>
                             <Text className="text-[15px] text-[#444444]">
-                                Trạng thái thanh toán: {order.onlinePayment?.paidAt ? "Khách đã thanh toán VNPay" : "Chờ khách thanh toán VNPay"}
+                                <Text className="font-bold">Trạng thái thanh toán</Text>: {order.onlinePayment?.paidAt ? "Khách đã thanh toán VNPay" : "Chờ khách thanh toán VNPay"}
                             </Text>
                             {order.status === "COMPLETED" && !order.onlinePayment?.paidAt ? (
                                 <Pressable

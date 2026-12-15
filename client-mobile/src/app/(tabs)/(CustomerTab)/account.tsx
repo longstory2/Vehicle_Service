@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Redirect, router } from "expo-router";
 import { useAuth } from "../../../../context/AuthContext";
-import BackButton from "../../../../components/BackButton";
 import { normalizeVietnamPhoneNumber } from "../../../../utils/auth";
 import { confirmAction, showAlert } from "../../../../utils/notify";
 import { AccountField } from "../../../../components/InputField"
 import CustomerTabBar from "../../../../components/CustomerTabBar";
 import ChangePasswordModal from "../../../../components/ChangePasswordModal";
-const avatar = require("../../../../assets/images/avatar.png");
+import UserAvatar from "../../../../components/UserAvatar";
 
 const Account = () => {
     const { isLoaded, isSignedIn, user, signOut, updateProfile } = useAuth();
@@ -71,10 +70,7 @@ const Account = () => {
                 </View>
 
                 <View className="mt-5 items-center">
-                    <Image
-                        source={avatar}
-                        className="h-24 w-24  rounded-full"
-                    />
+                    <UserAvatar fullName={fullName} size={96} />
                     <Text className="mt-3 text-lg text-black">
                         {fullName}
                     </Text>
@@ -100,8 +96,7 @@ const Account = () => {
                             accessibilityRole="button"
                             className={`mt-2 items-center rounded-lg bg-neutral-100 py-3 ${isSaving ? "opacity-50" : ""}`}
                             disabled={isSaving}
-                            onPress={handleSavePhone}
-                        >
+                            onPress={handleSavePhone}>
                             <Text className="text-black">
                                 {isSaving ? "Đang lưu..." : "Lưu thay đổi"}
                             </Text>

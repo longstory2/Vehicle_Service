@@ -60,6 +60,7 @@ const SignUp = () => {
         </View>
 
         <View className="p-5">
+
           <InputField
             label="Họ và tên"
             placeholder="Nhập họ và tên"
@@ -69,25 +70,28 @@ const SignUp = () => {
             textContentType="name"
             autoCapitalize="words"
           />
+
           <InputField
             label="Số điện thoại"
             placeholder="Nhập số điện thoại"
-            icon={icons.person}
+            icon={icons.phone}
             value={form.phone}
             onChangeText={(phone) => setForm({ ...form, phone })}
             keyboardType="phone-pad"
             maxLength={10}
           />
+
           <InputField
             label="Email"
             placeholder="Nhập email"
-            icon={icons.person}
+            icon={icons.email}
             value={form.emailAddress}
             onChangeText={(emailAddress) => setForm({ ...form, emailAddress })}
             keyboardType="email-address"
             textContentType="emailAddress"
             autoCapitalize="none"
           />
+
           <InputField
             label="mật khẩu"
             placeholder="Nhập mật khẩu (ít nhất 6 ký tự)"
@@ -104,6 +108,7 @@ const SignUp = () => {
             disabled={isSubmitting}
             className="mt-6"
           />
+
           <Link
             href="/(auth)/sign-in"
             className="text-lg text-center text-general-200 mt-5">

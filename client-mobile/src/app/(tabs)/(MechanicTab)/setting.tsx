@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-    Image,
     Pressable,
+    ScrollView,
     Text,
     TextInput,
     View,
@@ -13,11 +13,15 @@ import { normalizeVietnamPhoneNumber } from "../../../../utils/auth";
 import { confirmAction, showAlert } from "../../../../utils/notify";
 import ChangePasswordModal from "../../../../components/ChangePasswordModal";
 import { apiRequest } from "../../../../utils/api";
-const avatar = require("../../../../assets/images/avatar.png");
+import UserAvatar from "../../../../components/UserAvatar";
 
 type TechnicianRating = {
     ratingAvg: number;
     ratingCount: number;
+};
+
+type TechnicianProfile = {
+    specialty: "motorbike" | "car" | "both";
 };
 
 type AccountFieldProps = {
@@ -51,6 +55,12 @@ const AccountField = ({
     </View>
 );
 
+const SPECIALTY_LABELS: Record<TechnicianProfile["specialty"], string> = {
+    motorbike: "Xe máy",
+    car: "Ô tô",
+    both: "Xe máy + Ô tô",
+};
+
 const Account = () => {
     const { isLoaded, isSignedIn, user, signOut, updateProfile } = useAuth();
     const [phoneNumber, setPhoneNumber] = useState("");
@@ -58,6 +68,9 @@ const Account = () => {
     const [rating, setRating] = useState<TechnicianRating | null>(null);
     const [ratingError, setRatingError] = useState("");
     const [isLoadingRating, setIsLoadingRating] = useState(true);
+    const [profile, setProfile] = useState<TechnicianProfile | null>(null);
+    const [profileError, setProfileError] = useState("");
+    const [isLoadingProfile, setIsLoadingProfile] = useState(true);
 
     // Thông tin lấy từ server (GET /api/auth/me), số điện thoại dạng 0901234567
     const savedPhone = user?.phone ?? "";
@@ -71,6 +84,25 @@ const Account = () => {
     useFocusEffect(
         useCallback(() => {
             let isCurrent = true;
+
+            // [SETTING KỸ THUẬT VIÊN] Chỉ tải chuyên môn/kỹ năng của tài khoản hiện tại.
+            // Các trường này ở màn hình chỉ hiển thị, không cho kỹ thuật viên sửa.
+            const loadProfile = async () => {
+                setIsLoadingProfile(true);
+                setProfileError("");
+                try {
+                    const data = await apiRequest<TechnicianProfile | null>("/technicians/profile");
+                    if (isCurrent) setProfile(data);
+                } catch (error) {
+                    if (isCurrent) {
+                        setProfileError(
+                            error instanceof Error ? error.message : "Không tải được chuyên môn và kỹ năng.",
+                        );
+                    }
+                } finally {
+                    if (isCurrent) setIsLoadingProfile(false);
+                }
+            };
 
             const loadRating = async () => {
                 setIsLoadingRating(true);
@@ -89,6 +121,7 @@ const Account = () => {
                 }
             };
 
+            void loadProfile();
             void loadRating();
             return () => {
                 isCurrent = false;
@@ -136,16 +169,14 @@ const Account = () => {
     };
 
     return (
-        <View className="flex-1 bg-white px-6 pb-4 pt-5">
+        <ScrollView className="flex-1 bg-white px-6" contentContainerStyle={{ paddingBottom: 20, paddingTop: 20 }}>
             <View className="h-12 flex-row items-center justify-center mt-10">
                 <BackButton style={{ position: "absolute", left: 0 }} />
                 <Text className="text-xl text-black">Tài khoản</Text>
             </View>
 
             <View className="mt-5 items-center">
-                <Image
-                    source={avatar}
-                    className="h-24 w-24  rounded-full" />
+                <UserAvatar fullName={fullName} size={96} />
 
                 {isLoadingRating ? (
                     <Text className="mt-1 text-sm text-[#666666]">Đang tải điểm uy tín...</Text>
@@ -179,6 +210,27 @@ const Account = () => {
                     value={email || "Chưa có email"}
                     accessibilityLabel="Email"
                 />
+
+                {/* [SETTING KỸ THUẬT VIÊN] Chuyên môn là thông tin nghề nghiệp
+                    chỉ xem. Kỹ thuật viên không được chỉnh trực tiếp; quản trị viên quản lý bên Admin Web. */}
+                {isLoadingProfile ? (
+                    <Text className="mt-2 text-sm text-[#666666]">Đang tải chuyên môn...</Text>
+                ) : profileError ? (
+                    <Text accessibilityRole="alert" className="mt-2 text-sm text-[#b42318]">
+                        {profileError}
+                    </Text>
+                ) : profile ? (
+                    <AccountField
+                        label="Chuyên môn"
+                        value={SPECIALTY_LABELS[profile.specialty]}
+                        accessibilityLabel="Chuyên môn"
+                    />
+                ) : (
+                    <Text className="mt-2 text-sm text-[#666666]">
+                        Chưa có hồ sơ nghề nghiệp. Vui lòng liên hệ quản trị viên.
+                    </Text>
+                )}
+
                 <ChangePasswordModal />
                 {hasPhoneChanges && (
                     <Pressable
@@ -196,11 +248,11 @@ const Account = () => {
 
             <Pressable
                 accessibilityRole="button"
-                className="mt-auto mb-5 items-center rounded-lg bg-neutral-100 py-3"
+                className="mb-5 mt-8 items-center rounded-lg bg-neutral-100 py-3"
                 onPress={handleSignOut}>
                 <Text className="text-black">Đăng xuất</Text>
             </Pressable>
-        </View>
+        </ScrollView>
     );
 };
 

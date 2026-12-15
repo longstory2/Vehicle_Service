@@ -119,6 +119,7 @@ const LeafletMap = ({ location, technicianLocation = null, pickupLabel = 'Vị t
         var routeRequestId = 0;
         var lastRouteRequestedAt = 0;
 
+        // Hiển thị icon lên bản đồ
         var technicianIcon = L.divIcon({
           className: "",
           html: '<div class="car-marker">🚗</div>',

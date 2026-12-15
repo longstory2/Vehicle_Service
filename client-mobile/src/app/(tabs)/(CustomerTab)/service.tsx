@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform,
 import CustomButton from "../../../../components/CustomButton";
 import { car, motorbike, serviceCategories, spareParts, vehicleMakes, vehicleTypes, type CatalogOption, } from "../../../../constants/data";
 import { images } from "../../../../constants/index";
+import { icons } from "../../../../constants/icon";
 import { router } from "expo-router";
 import { FormInput } from "../../../../components/InputField";
 import CustomerTabBar from "../../../../components/CustomerTabBar";
@@ -206,13 +207,21 @@ const service = () => {
             <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={label}
+                accessibilityState={{ expanded: openDropdown === field }}
                 onPress={() => setOpenDropdown(openDropdown === field ? null : field)}
-                className="h-14 w-full flex-row items-center justify-between rounded-xl bg-[#f4f4f4] px-4"
-            >
+                className="h-14 w-full flex-row items-center justify-between rounded-xl bg-[#f4f4f4] px-4">
+
                 <Text className={`text-[16px] ${values[field] ? "text-black" : "text-[#929292]"}`}>
                     {options.find((option) => option.id === values[field])?.label || "Chọn"}
                 </Text>
-                <Text className="text-[20px] text-black">{openDropdown === field ? "⌃" : "⌄"}</Text>
+
+                <Image
+                    source={openDropdown === field ? icons.up : icons.down}
+                    className="h-5 w-5"
+                    tintColor="#111111"
+                    accessibilityElementsHidden
+                    importantForAccessibility="no"
+                />
             </TouchableOpacity>
             {openDropdown === field && (
                 <View className="mt-1 rounded-xl border border-neutral-200 bg-white">
@@ -237,210 +246,210 @@ const service = () => {
     return (
         <View className="flex-1">
             <ScrollView className="flex-1 bg-[#eeeeee]" showsVerticalScrollIndicator={false}>
-            <View className="flex-1 bg-white">
-                <View className="relative w-full h-[250px]">
-                    <Image source={images.signUpCar} className="z-0 h-[250px] w-full" />
-                    <Text className="absolute bottom-5 left-5 text-2xl font-bold text-black">
-                        Các dịch vụ
-                    </Text>
-                </View>
-            </View>
-            <View className="flex-row gap-3">
-                {serviceCategories.map((category) => (
-                    <TouchableOpacity
-                        key={category.id}
-                        accessibilityRole="button"
-                        onPress={() => openForm(category)}
-                        className="min-h-[145px] flex-1 items-center justify-center rounded-xl bg-[#2795c8] px-2 py-4">
-                        <Text className="text-[38px]">{category.icon}</Text>
-                        <Text className="mt-3 text-center text-[14px] text-white">
-                            {category.title}
+                <View className="flex-1 bg-white">
+                    <View className="relative w-full h-[250px]">
+                        <Image source={images.signUpCar} className="z-0 h-[250px] w-full" />
+                        <Text className="absolute bottom-5 left-5 text-2xl font-bold text-black">
+                            Các dịch vụ
                         </Text>
-                    </TouchableOpacity>
-                ))}
-            </View>
-            <View className="bg-white px-4 pb-5 mt-2">
-                <Text className="mb-3 text-lg text-black font-bold">
-                    Dịch vụ hiện có
-                </Text>
-                {isLoadingServices ? (
-                    <View className="flex-row items-center py-3">
-                        <ActivityIndicator color="#2795c8" />
-                        <Text className="ml-2 text-[#666]">Đang tải dịch vụ...</Text>
                     </View>
-                ) : servicesError ? (
-                    <View className="rounded-xl bg-[#fff1f0] p-4">
-                        <Text className="text-[#b42318]">{servicesError}</Text>
+                </View>
+                <View className="flex-row gap-3">
+                    {serviceCategories.map((category) => (
                         <TouchableOpacity
+                            key={category.id}
                             accessibilityRole="button"
-                            onPress={() => setReloadServices((current) => current + 1)}
-                            className="mt-3 self-start"
-                        >
-                            <Text className="text-[#1677a8]">Thử lại</Text>
+                            onPress={() => openForm(category)}
+                            className="min-h-[145px] flex-1 items-center justify-center rounded-xl bg-[#2795c8] px-2 py-4">
+                            <Text className="text-[38px]">{category.icon}</Text>
+                            <Text className="mt-3 text-center text-[14px] text-white">
+                                {category.title}
+                            </Text>
                         </TouchableOpacity>
-                    </View>
-                ) : services.length === 0 ? (
-                    <Text className="py-3 text-[#666]">Hiện chưa có dịch vụ nào.</Text>
-                ) : (
-                    services.map((item) => (
-                        <View key={item._id} className="mb-2 rounded-xl border border-neutral-200 bg-white p-4">
-                            <View className="flex-row items-start justify-between">
-                                <Text className="flex-1 pr-3 text-[16px] text-black">
-                                    {item.name}
-                                </Text>
-                                <Text className="text-[#1677a8]">
-                                    {item.price.toLocaleString("vi-VN")} đ
-                                </Text>
-                            </View>
-                            <Text className="mt-1 text-sm text-[#666]">
-                                {item.vehicleType === "motorbike" ? "Xe máy" : "Ô tô"} · {item.estimatedMinutes} phút
-                            </Text>
-                            {item.description ? (
-                                <Text className="mt-1 text-sm text-[#666]">{item.description}</Text>
-                            ) : null}
+                    ))}
+                </View>
+                <View className="bg-white px-4 pb-5 mt-2">
+                    <Text className="mb-3 text-lg text-black font-bold">
+                        Dịch vụ hiện có
+                    </Text>
+                    {isLoadingServices ? (
+                        <View className="flex-row items-center py-3">
+                            <ActivityIndicator color="#2795c8" />
+                            <Text className="ml-2 text-[#666]">Đang tải dịch vụ...</Text>
                         </View>
-                    ))
-                )}
-            </View>
-            <Modal
-                visible={activeCategory !== null}
-                transparent
-                animationType="fade"
-                onRequestClose={closeForm}
-            >
-                <KeyboardAvoidingView
-                    behavior={Platform.OS === "ios" ? "padding" : undefined}
-                    className="flex-1 justify-center bg-white/80 px-5 py-8"
-                >
-                    <View className="w-full max-h-[88%] rounded-[36px] bg-white px-5 pb-5 pt-4">
-                        <View className="mb-3 min-h-10 flex-row items-center justify-center">
-                            <Text className="flex-1 text-center text-[16px] text-black font-bold">
-                                {activeCategory?.id === "repair" ? "Đơn thông tin bảo dưỡng" : activeCategory?.id === "parts" ? "Đơn thông tin thay phụ tùng" : "Đơn thông tin các vấn đề"}
-                            </Text>
+                    ) : servicesError ? (
+                        <View className="rounded-xl bg-[#fff1f0] p-4">
+                            <Text className="text-[#b42318]">{servicesError}</Text>
                             <TouchableOpacity
                                 accessibilityRole="button"
-                                accessibilityLabel="Đóng biểu mẫu"
-                                onPress={closeForm}
-                                className="absolute right-0 h-10 w-10 items-center justify-center"
+                                onPress={() => setReloadServices((current) => current + 1)}
+                                className="mt-3 self-start"
                             >
-                                <Text className="text-[30px] leading-9 text-black">x</Text>
+                                <Text className="text-[#1677a8]">Thử lại</Text>
                             </TouchableOpacity>
                         </View>
+                    ) : services.length === 0 ? (
+                        <Text className="py-3 text-[#666]">Hiện chưa có dịch vụ nào.</Text>
+                    ) : (
+                        services.map((item) => (
+                            <View key={item._id} className="mb-2 rounded-xl border border-neutral-200 bg-white p-4">
+                                <View className="flex-row items-start justify-between">
+                                    <Text className="flex-1 pr-3 text-[16px] text-black">
+                                        {item.name}
+                                    </Text>
+                                    <Text className="text-[#1677a8]">
+                                        {item.price.toLocaleString("vi-VN")} đ
+                                    </Text>
+                                </View>
+                                <Text className="mt-1 text-sm text-[#666]">
+                                    {item.vehicleType === "motorbike" ? "Xe máy" : "Ô tô"} · {item.estimatedMinutes} phút
+                                </Text>
+                                {item.description ? (
+                                    <Text className="mt-1 text-sm text-[#666]">{item.description}</Text>
+                                ) : null}
+                            </View>
+                        ))
+                    )}
+                </View>
+                <Modal
+                    visible={activeCategory !== null}
+                    transparent
+                    animationType="fade"
+                    onRequestClose={closeForm}
+                >
+                    <KeyboardAvoidingView
+                        behavior={Platform.OS === "ios" ? "padding" : undefined}
+                        className="flex-1 justify-center bg-white/80 px-5 py-8"
+                    >
+                        <View className="w-full max-h-[88%] rounded-[36px] bg-white px-5 pb-5 pt-4">
+                            <View className="mb-3 min-h-10 flex-row items-center justify-center">
+                                <Text className="flex-1 text-center text-[16px] text-black font-bold">
+                                    {activeCategory?.id === "repair" ? "Đơn thông tin bảo dưỡng" : activeCategory?.id === "parts" ? "Đơn thông tin thay phụ tùng" : "Đơn thông tin các vấn đề"}
+                                </Text>
+                                <TouchableOpacity
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Đóng biểu mẫu"
+                                    onPress={closeForm}
+                                    className="absolute right-0 h-10 w-10 items-center justify-center"
+                                >
+                                    <Text className="text-[30px] leading-9 text-black">x</Text>
+                                </TouchableOpacity>
+                            </View>
 
-                        <ScrollView
-                            keyboardShouldPersistTaps="handled"
-                            showsVerticalScrollIndicator={false}
-                            contentContainerStyle={{ paddingBottom: 8 }}>
-                            {renderSelect("vehicleType", "Loại xe", vehicleTypes)}
-                            {values.vehicleType ? (
-                                <>
-                                    {activeCategory?.id === "parts" ? (
-                                        <>
-                                            {renderSelect(
-                                                "sparePartId",
-                                                "Phụ tùng cần thay",
-                                                compatibleParts.map(({ id, label }) => ({ id, label })),
-                                            )}
-                                            {compatibleParts.length === 0 ? (
-                                                <Text className="mb-3 text-sm text-[#b42318]">
-                                                    Không có phụ tùng nào phù hợp với loại xe này.
-                                                </Text>
-                                            ) : null}
-                                            {renderSelect("paymentMethod", "Phương thức thanh toán", paymentMethods)}
-                                            {selectedPart ? (
-                                                <View className="mb-3 rounded-xl bg-[#eaf7fc] p-3">
-                                                    <Text className="text-[#1677a8]">
-                                                        Giá dự kiến: {selectedPart.estimatedPrice.toLocaleString("vi-VN")} đ
+                            <ScrollView
+                                keyboardShouldPersistTaps="handled"
+                                showsVerticalScrollIndicator={false}
+                                contentContainerStyle={{ paddingBottom: 8 }}>
+                                {renderSelect("vehicleType", "Loại xe", vehicleTypes)}
+                                {values.vehicleType ? (
+                                    <>
+                                        {activeCategory?.id === "parts" ? (
+                                            <>
+                                                {renderSelect(
+                                                    "sparePartId",
+                                                    "Phụ tùng cần thay",
+                                                    compatibleParts.map(({ id, label }) => ({ id, label })),
+                                                )}
+                                                {compatibleParts.length === 0 ? (
+                                                    <Text className="mb-3 text-sm text-[#b42318]">
+                                                        Không có phụ tùng nào phù hợp với loại xe này.
                                                     </Text>
-                                                </View>
-                                            ) : null}
-                                        </>
-                                    ) : (
-                                        <>
-                                            {compatibleServices.length > 0
-                                                ? renderSelect(
-                                                    "serviceId",
-                                                    "Dịch vụ cần thực hiện",
-                                                    compatibleServices.map((item) => ({
-                                                        id: item._id,
-                                                        label: item.name,
-                                                    })),
-                                                )
-                                                : null}
-                                            {compatibleServices.length > 0 && !isLoadingServices && !servicesError && !defaultService ? (
-                                                <Text className="mb-3 text-sm text-[#b42318]">
-                                                    Không tìm thấy dịch vụ mặc định “{DEFAULT_SERVICE_NAME}” cho loại xe này.
-                                                    {" "}Vui lòng chọn dịch vụ khác.
-                                                </Text>
-                                            ) : null}
-                                            {compatibleServices.length === 0 && !isLoadingServices && !servicesError ? (
-                                                <Text className="mb-3 text-sm text-[#b42318]">
-                                                    Không có dịch vụ nào phù hợp với loại xe này.
-                                                </Text>
-                                            ) : null}
-                                            {isLoadingServices ? (
-                                                <View className="mb-3 flex-row items-center">
-                                                    <ActivityIndicator size="small" color="#2795c8" />
-                                                    <Text className="ml-2 text-sm text-[#666]">Đang tải lựa chọn dịch vụ...</Text>
-                                                </View>
-                                            ) : null}
-                                            {servicesError ? (
-                                                <View className="mb-3 rounded-xl bg-[#fff1f0] p-3">
-                                                    <Text className="text-sm text-[#b42318]">{servicesError}</Text>
-                                                    <TouchableOpacity
-                                                        accessibilityRole="button"
-                                                        onPress={() => setReloadServices((current) => current + 1)}
-                                                        className="mt-2 self-start"
-                                                    >
-                                                        <Text className="text-[#1677a8]">Tải lại</Text>
-                                                    </TouchableOpacity>
-                                                </View>
-                                            ) : null}
-                                            {selectedService ? (
-                                                <View className="mb-3 rounded-xl bg-[#eaf7fc] p-3">
-                                                    <Text className="text-[#1677a8]">
-                                                        Giá dự kiến: {selectedService.price.toLocaleString("vi-VN")} đ
+                                                ) : null}
+                                                {renderSelect("paymentMethod", "Phương thức thanh toán", paymentMethods)}
+                                                {selectedPart ? (
+                                                    <View className="mb-3 rounded-xl bg-[#eaf7fc] p-3">
+                                                        <Text className="text-[#1677a8]">
+                                                            Giá dự kiến: {selectedPart.estimatedPrice.toLocaleString("vi-VN")} đ
+                                                        </Text>
+                                                    </View>
+                                                ) : null}
+                                            </>
+                                        ) : (
+                                            <>
+                                                {compatibleServices.length > 0
+                                                    ? renderSelect(
+                                                        "serviceId",
+                                                        "Dịch vụ cần thực hiện",
+                                                        compatibleServices.map((item) => ({
+                                                            id: item._id,
+                                                            label: item.name,
+                                                        })),
+                                                    )
+                                                    : null}
+                                                {compatibleServices.length > 0 && !isLoadingServices && !servicesError && !defaultService ? (
+                                                    <Text className="mb-3 text-sm text-[#b42318]">
+                                                        Không tìm thấy dịch vụ mặc định “{DEFAULT_SERVICE_NAME}” cho loại xe này.
+                                                        {" "}Vui lòng chọn dịch vụ khác.
                                                     </Text>
-                                                    <Text className="mt-1 text-sm text-[#555]">
-                                                        Thời gian dự kiến: {selectedService.estimatedMinutes} phút
+                                                ) : null}
+                                                {compatibleServices.length === 0 && !isLoadingServices && !servicesError ? (
+                                                    <Text className="mb-3 text-sm text-[#b42318]">
+                                                        Không có dịch vụ nào phù hợp với loại xe này.
                                                     </Text>
-                                                    {selectedService.description ? (
-                                                        <Text className="mt-1 text-sm text-[#555]">{selectedService.description}</Text>
-                                                    ) : null}
-                                                </View>
-                                            ) : null}
-                                            {renderSelect("paymentMethod", "Phương thức thanh toán", paymentMethods)}
-                                        </>
-                                    )}
-                                </>
-                            ) : null}
-                            {renderSelect("vehicleMake", "Hãng xe", compatibleMakes)}
-                            <FormInput
-                                label="Biển số xe"
-                                required
-                                value={values.plate || ""}
-                                onChangeText={(value) => updateValue("plate", value)}
-                                placeholder="Nhập biển số xe"
-                            />
-                            <FormInput
-                                label="Mô tả"
-                                required={activeCategory?.id === "other"}
-                                value={values.description || ""}
-                                onChangeText={(value) => updateValue("description", value)}
-                                placeholder="Nhập mô tả"
-                                multiline
-                            />
-                        </ScrollView>
+                                                ) : null}
+                                                {isLoadingServices ? (
+                                                    <View className="mb-3 flex-row items-center">
+                                                        <ActivityIndicator size="small" color="#2795c8" />
+                                                        <Text className="ml-2 text-sm text-[#666]">Đang tải lựa chọn dịch vụ...</Text>
+                                                    </View>
+                                                ) : null}
+                                                {servicesError ? (
+                                                    <View className="mb-3 rounded-xl bg-[#fff1f0] p-3">
+                                                        <Text className="text-sm text-[#b42318]">{servicesError}</Text>
+                                                        <TouchableOpacity
+                                                            accessibilityRole="button"
+                                                            onPress={() => setReloadServices((current) => current + 1)}
+                                                            className="mt-2 self-start"
+                                                        >
+                                                            <Text className="text-[#1677a8]">Tải lại</Text>
+                                                        </TouchableOpacity>
+                                                    </View>
+                                                ) : null}
+                                                {selectedService ? (
+                                                    <View className="mb-3 rounded-xl bg-[#eaf7fc] p-3">
+                                                        <Text className="text-[#1677a8]">
+                                                            Giá dự kiến: {selectedService.price.toLocaleString("vi-VN")} đ
+                                                        </Text>
+                                                        <Text className="mt-1 text-sm text-[#555]">
+                                                            Thời gian dự kiến: {selectedService.estimatedMinutes} phút
+                                                        </Text>
+                                                        {selectedService.description ? (
+                                                            <Text className="mt-1 text-sm text-[#555]">{selectedService.description}</Text>
+                                                        ) : null}
+                                                    </View>
+                                                ) : null}
+                                                {renderSelect("paymentMethod", "Phương thức thanh toán", paymentMethods)}
+                                            </>
+                                        )}
+                                    </>
+                                ) : null}
+                                {renderSelect("vehicleMake", "Hãng xe", compatibleMakes)}
+                                <FormInput
+                                    label="Biển số xe"
+                                    required
+                                    value={values.plate || ""}
+                                    onChangeText={(value) => updateValue("plate", value)}
+                                    placeholder="Nhập biển số xe"
+                                />
+                                <FormInput
+                                    label="Mô tả"
+                                    required={activeCategory?.id === "other"}
+                                    value={values.description || ""}
+                                    onChangeText={(value) => updateValue("description", value)}
+                                    placeholder="Nhập mô tả"
+                                    multiline
+                                />
+                            </ScrollView>
 
-                        <CustomButton
-                            title="Tiếp theo"
-                            onPress={submitForm}
-                            className="mt-2 w-4/5 self-center rounded-2xl bg-[#a9e1ff] py-4 shadow-none"
-                            textVariant="primary"
-                        />
-                    </View>
-                </KeyboardAvoidingView>
-            </Modal>
+                            <CustomButton
+                                title="Tiếp theo"
+                                onPress={submitForm}
+                                className="mt-2 w-4/5 self-center rounded-2xl bg-[#a9e1ff] py-4 shadow-none"
+                                textVariant="primary"
+                            />
+                        </View>
+                    </KeyboardAvoidingView>
+                </Modal>
             </ScrollView>
             <CustomerTabBar activeTab="service" />
         </View>

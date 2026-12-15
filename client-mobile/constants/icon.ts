@@ -18,7 +18,19 @@ import info from "../assets/icons/Info.png"
 import techAvatar from "../assets/icons/TechAvartar.png"
 import carInfo from "../assets/icons/icon.png"
 import total from "../assets/icons/total.png"
+import down from "../assets/icons/down.png";
+import up from "../assets/icons/up.png";
+import targetLocation from "../assets/icons/targetLocation.png"
+import marker from "../assets/icons/marker.png"
+import phone from "../assets/icons/phone.png"
+import email from "../assets/icons/email.png"
 export const icons = {
+    email,
+    phone,
+    marker,
+    targetLocation,
+    up,
+    down,
     home,
     bell,
     profile,

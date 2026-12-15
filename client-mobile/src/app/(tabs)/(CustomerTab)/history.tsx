@@ -24,11 +24,25 @@ type Order = {
 };
 
 const statusLabels: Record<string, string> = {
+    PENDING: "Đang tìm kỹ thuật viên",
+    ACCEPTED: "Đã xác nhận",
+    ARRIVED: "Đã đến nơi",
+    INSPECTING: "Đang kiểm tra",
+    AWAITING_PARTS_APPROVAL: "Chờ duyệt phụ tùng",
+    REPAIRING: "Đang sửa chữa",
     COMPLETED: "Hoàn thành",
     CANCELLED: "Đã hủy",
 };
 
 const formatCurrency = (amount: number) => `${amount.toLocaleString("vi-VN")}đ`;
+const activeStatuses = new Set([
+    "PENDING",
+    "ACCEPTED",
+    "ARRIVED",
+    "INSPECTING",
+    "AWAITING_PARTS_APPROVAL",
+    "REPAIRING",
+]);
 
 const CustomerHistory = () => {
     const [orders, setOrders] = useState<Order[]>([]);
@@ -118,6 +132,17 @@ const CustomerHistory = () => {
                                     Đánh giá kỹ thuật viên: {item.customerRating.score}/5
                                     {item.customerRating.comment ? ` — ${item.customerRating.comment}` : ""}
                                 </Text>
+                            ) : null}
+                            {activeStatuses.has(item.status) ? (
+                                <Pressable
+                                    accessibilityRole="button"
+                                    onPress={() => router.push({
+                                        pathname: "/(tabs)/(CustomerTab)/book",
+                                        params: { orderId: item._id },
+                                    })}
+                                    className="items-center rounded-lg bg-[#80b5f8] p-3">
+                                    <Text className="font-bold text-[#111111]">Tiếp tục theo dõi đơn</Text>
+                                </Pressable>
                             ) : null}
                             {item.status === "COMPLETED" ? (
                                 <Pressable

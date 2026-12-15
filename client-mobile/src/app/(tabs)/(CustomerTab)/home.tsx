@@ -5,10 +5,8 @@ import { Dimensions, Image, ScrollView, Text, TouchableOpacity, View, } from "re
 import { SafeAreaView } from "react-native-safe-area-context";
 import { popularServices, serviceCategories } from "../../../../constants/data"
 import { banner } from "../../../../constants";
-import { icons } from "../../../../constants/icon";
 import CustomerTabBar from "../../../../components/CustomerTabBar";
-
-const avatar = require("../../../../assets/images/avatar.png");
+import UserAvatar from "../../../../components/UserAvatar";
 const screenWidth = Dimensions.get("window").width;
 const serviceCardWidth = screenWidth * 0.68;
 
@@ -39,9 +37,7 @@ const HomeScreen = () => {
                         accessibilityLabel="Tài khoản"
                         onPress={() => router.push("/(tabs)/(CustomerTab)/account")}
                         className="h-14 w-14 items-center justify-center rounded-full bg-white">
-                        <Image
-                            source={avatar}
-                            className="h-11 w-11 rounded-full" />
+                        <UserAvatar fullName={user.fullName} size={44} />
                     </TouchableOpacity>
 
                     <Text
@@ -49,12 +45,6 @@ const HomeScreen = () => {
                         Xin chào, {user.fullName.trim().split(/\s+/).pop() || "bạn"}
                     </Text>
 
-                    <TouchableOpacity
-                        accessibilityRole="button"
-                        accessibilityLabel="Thông báo"
-                        className="h-14 w-14 items-center justify-center rounded-full bg-white">
-                        <Image source={icons.bell} className="h-8 w-8" resizeMode="contain" />
-                    </TouchableOpacity>
                 </View>
 
                 <View className="bg-white pb-5 pt-4">
