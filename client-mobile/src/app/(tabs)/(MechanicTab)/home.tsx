@@ -711,7 +711,6 @@ const MechanicHome = () => {
                     <InfoSection
                         title="Thông tin yêu cầu"
                         icon={icons.info}
-                        variant="customer"
                         rows={[
                             { label: "Loại xe", value: details.vehicleType || "Chưa cung cấp" },
                             { label: "Hãng xe", value: details.vehicleMake || "Chưa cung cấp" },
@@ -970,7 +969,11 @@ const MechanicHome = () => {
                     accessibilityLabel="Định vị vị trí hiện tại bằng GPS"
                     onPress={() => void requestCurrentLocation()}
                     className="absolute -top-14 right-4 h-12 w-12 items-center justify-center rounded-full bg-white shadow-md z-10">
-                    <Text className="text-[31px] leading-[35px] text-[#16835d]">◎</Text>
+                    <Image
+                        source={icons.targetLocation}
+                        className="h-7 w-7"
+                        resizeMode="contain"
+                    />
                 </Pressable>
 
                 {/* Các thông báo lỗi (nếu có) */}

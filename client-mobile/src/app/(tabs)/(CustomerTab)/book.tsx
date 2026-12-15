@@ -7,8 +7,10 @@ import DraggableOrderSheet from "../../../../components/DraggableOrderSheet";
 import BackButton from "../../../../components/BackButton";
 import { useBooking } from "../../../../utils/useBooking";
 import technicianAvatar from "../../../../assets/images/avatar.png";
+import InfoSection from "../../../../components/InfoSection";
 
 type BookingParams = {
+    orderId?: string | string[];
     categoryId?: string | string[];
     vehicleTypeId?: string | string[];
     vehicleMakeId?: string | string[];
@@ -26,6 +28,7 @@ const readParam = (value?: string | string[]) =>
 
 const BookScreen = () => {
     const params = useLocalSearchParams<BookingParams>();
+    const orderId = readParam(params.orderId);
     const categoryId = readParam(params.categoryId);
     const vehicleTypeId = readParam(params.vehicleTypeId);
     const vehicleMakeId = readParam(params.vehicleMakeId);
@@ -74,6 +77,7 @@ const BookScreen = () => {
         cancelOrder,
         respondToParts,
     } = useBooking({
+        orderId,
         categoryId,
         vehicleTypeId,
         vehicleMakeId,
@@ -95,7 +99,9 @@ const BookScreen = () => {
     ];
 
     const { height } = useWindowDimensions();
-    const mapHeight = height * 0.56;
+    // Giữ bản đồ ở mức vừa đủ để phần nhập địa chỉ có thêm không gian cuộn
+    // cho toàn bộ thông tin xe và mô tả dịch vụ.
+    const mapHeight = height * 0.52;
 
     const vehicleRows = [
         {
@@ -129,7 +135,7 @@ const BookScreen = () => {
                     : offeredTechnician?.fullName
                         ? `Đang chờ ${offeredTechnician.fullName} xác nhận`
                         : "Đang chờ kỹ thuật viên xác nhận",
-            ACCEPTED: "Kỹ thuật viên đã xác nhận đơn",
+            ACCEPTED: "Kỹ thuật viên",
             ARRIVED: "Kỹ thuật viên đã đến vị trí của bạn",
             INSPECTING: "Đang kiểm tra",
             AWAITING_PARTS_APPROVAL: "Chờ bạn xác nhận phụ tùng",
@@ -172,7 +178,10 @@ const BookScreen = () => {
                 </View>
 
                 <View pointerEvents="box-none" className="absolute top-0 left-0 right-0 z-10 flex-row items-center gap-2 p-4 pt-12">
-                    <BackButton />
+                    <BackButton
+                        accessibilityLabel="Quay lại lịch sử đơn"
+                        onPress={() => router.replace("/(tabs)/(CustomerTab)/history")}
+                    />
                     <Text className="rounded-[18px] bg-white px-3.5 py-2.5 text-base font-bold text-[#111111] shadow-md">
                         Đơn của bạn
                     </Text>
@@ -495,25 +504,29 @@ const BookScreen = () => {
                     onPress={requestCurrentLocation}
                     className="absolute right-[18px] bottom-[38px] w-12 h-12 items-center justify-center rounded-full bg-white shadow-md"
                 >
-                    <Text className="text-[31px] leading-[35px] text-[#16835d]">◎</Text>
+                    <Image
+                        source={icons.targetLocation}
+                        className="h-7 w-7"
+                        resizeMode="contain"
+                    />
                 </Pressable>
             </View>
 
-            <View className="flex-1 -mt-[22px] overflow-hidden rounded-t-[28px] bg-[#f4f4f4]">
+            {/* Nền phía dưới đồng bộ với sheet đơn đang thực hiện. */}
+            <View className="flex-1 -mt-[22px] overflow-hidden rounded-t-[28px] bg-white">
                 <ScrollView
                     bounces={false}
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{ paddingTop: 10, paddingBottom: 14 }}
+                    contentContainerClassName="px-[22px]"
                     className="flex-1">
-                    <View className="self-center w-[72px] h-[5] mb-6 rounded-[3px] bg-[#ffffff]" />
                     <InfoSection title="Thông tin xe" rows={vehicleRows} />
                     <View className="mx-[-22px] mb-3 h-[7px] bg-[#e7e7e7]" />
                     <InfoSection title="Mô tả dịch vụ" rows={serviceRows} />
                 </ScrollView>
 
-                <View className="border-t border-[#e9e9e9] bg-[#f7f7f7] px-[22px] pt-2.5 pb-2">
-                    <View
-                        accessibilityLabel="Phương thức thanh toán đã chọn"
+                <View className="border-t border-[#e9e9e9] bg-white px-[22px] pt-2.5 pb-2">
+                    <View accessibilityLabel="Phương thức thanh toán đã chọn"
                         className="min-h-[58px] flex-row items-center justify-between mb-2 rounded-xl bg-white px-3 py-2">
                         <View className="flex-row items-center gap-2.5">
                             <Image source={icons.payment}
@@ -546,8 +559,7 @@ const BookScreen = () => {
                                 setSelectedTechnicianId(null);
                                 void submitBooking();
                             }}
-                            className="min-w-[145px] min-h-[58px] items-center justify-center rounded-[13px] bg-[#a9dfff] px-[18px]"
-                        >
+                            className="min-w-[145px] min-h-[58px] items-center justify-center rounded-[13px] bg-[#a9dfff] px-[18px]">
                             {isSubmitting ? (
                                 <ActivityIndicator color="#fff" />
                             ) : (
@@ -631,8 +643,7 @@ const TechnicianSelectionModal = ({
                 <ScrollView
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
-                    className="shrink"
-                >
+                    className="shrink">
                     {candidates.map((candidate, index) => (
                         <Pressable
                             key={candidate.technicianId}
@@ -644,8 +655,7 @@ const TechnicianSelectionModal = ({
                             className={`mb-3 rounded-2xl border p-4 ${selectedTechnicianId === candidate.technicianId
                                 ? "border-[#16835d] bg-[#eaf7f0]"
                                 : "border-[#e3e8ed] bg-[#f9fbfc]"
-                                }`}
-                        >
+                                }`}>
                             <View className="flex-row items-start justify-between">
                                 <View className="flex-1 pr-3">
                                     <Text className="text-base font-bold text-[#111111]">
@@ -687,20 +697,6 @@ const TechnicianSelectionModal = ({
             </View>
         </View>
     </Modal>
-);
-
-type InfoRow = { label: string; value: string };
-
-const InfoSection = ({ title, rows }: { title: string; rows: InfoRow[] }) => (
-    <View className="px-[22px] pb-3.5">
-        <Text className="mb-2 text-lg font-bold text-[#111111]">{title}</Text>
-        {rows.map((row) => (
-            <View key={row.label} className="min-h-[30px] flex-row items-center justify-between gap-3">
-                <Text className="flex-1 text-base font-semibold text-[#858585]">{row.label}</Text>
-                <Text className="flex-1 text-base font-bold text-[#111111] text-right">{row.value}</Text>
-            </View>
-        ))}
-    </View>
 );
 
 export default BookScreen;

@@ -61,6 +61,7 @@ export type ActiveOrder = {
 };
 
 export type BookingDetails = {
+    orderId?: string;
     categoryId: string;
     vehicleTypeId: string;
     vehicleMakeId: string;
@@ -117,6 +118,27 @@ export const useBooking = (details: BookingDetails) => {
         details.paymentMethod,
     );
     const navigatedInvoiceId = useRef<string | null>(null);
+
+    useEffect(() => {
+        if (!details.orderId) return;
+
+        let isMounted = true;
+        void apiRequest<ActiveOrder>(`/orders/${details.orderId}`)
+            .then((order) => {
+                if (isMounted) setActiveOrder(order);
+            })
+            .catch((error: unknown) => {
+                if (isMounted) {
+                    setTrackingError(
+                        error instanceof Error ? error.message : "Không tải được thông tin đơn.",
+                    );
+                }
+            });
+
+        return () => {
+            isMounted = false;
+        };
+    }, [details.orderId]);
 
     // Khi bấm nút GPS: tìm địa chỉ gần nhất trước rồi cập nhật nội dung ô nhập.
     const requestCurrentLocation = async () => {

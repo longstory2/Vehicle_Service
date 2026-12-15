@@ -262,7 +262,9 @@ const Bill = () => {
           ))}
           <View className="mt-1.5 flex-row justify-between gap-3 border-t border-[#dddddd] pt-3">
             <Text className="text-[17px] font-bold text-[#111111]">Tổng cộng</Text>
-            <Text className="text-lg font-bold text-[#d92d20]">{formatCurrency(total)}</Text>
+            <Text className={`text-lg font-bold ${isPaid ? "text-[#027a48]" : "text-[#d92d20]"}`}>
+              {formatCurrency(total)}
+            </Text>
           </View>
 
           <Text className="text-[15px] text-[#444444]">
