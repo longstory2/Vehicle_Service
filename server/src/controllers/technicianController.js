@@ -197,22 +197,17 @@ export const getMyAvailability = async (req, res) => {
   });
 };
 
-// [SETTING KỸ THUẬT VIÊN] Chỉ trả về hồ sơ của tài khoản đang đăng nhập.
-// Endpoint này dùng để màn setting hiển thị chuyên môn/kỹ năng ở chế độ chỉ xem,
+// [SETTING KỸ THUẬT VIÊN] Chỉ trả về chuyên môn của tài khoản đang đăng nhập.
+// Endpoint này dùng để màn setting hiển thị chuyên môn ở chế độ chỉ xem,
 // không nhận userId/id kỹ thuật viên từ client để tránh xem dữ liệu người khác.
 export const getMyProfile = async (req, res) => {
-  const profile = await Technician.findOne({ userId: req.user._id }).populate(
-    "skills",
-    "name vehicleType"
-  );
+  const profile = await Technician.findOne({ userId: req.user._id });
 
   res.json({
     success: true,
     data: profile
       ? {
         specialty: profile.specialty,
-        skills: profile.skills,
-        radiusKm: profile.radiusKm,
       }
       : null,
   });
