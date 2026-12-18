@@ -14,6 +14,16 @@ const TZ = "Asia/Ho_Chi_Minh";
 // Lấy ngày dạng "YYYY-MM-DD" theo giờ Việt Nam
 const toDateKey = (date) => date.toLocaleDateString("en-CA", { timeZone: TZ });
 
+// Tháng dạng "YYYY-MM" theo giờ Việt Nam
+const toMonthKey = (date) => toDateKey(date).slice(0, 7);
+
+// 0h ngày 1 của tháng cách đây "back" tháng (0 = tháng này), giờ Việt Nam
+const monthStart = (back) => {
+  const [y, m] = toDateKey(new Date()).split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 - back, 1)); // Date.UTC tự lùi năm khi tháng âm
+  return new Date(`${d.toISOString().slice(0, 7)}-01T00:00:00+07:00`);
+};
+
 // GET /api/admin/orders?status=&search=&page=1&limit=10
 // - status: một trạng thái (PENDING, COMPLETED...) hoặc "ACTIVE" (đang xử lý); bỏ trống = tất cả
 // - search: tìm theo địa chỉ, tên dịch vụ, biển số, tên/SĐT khách hoặc kỹ thuật viên
@@ -113,6 +123,7 @@ export const getStats = async (req, res) => {
     onlineTechnicians,
     dailyResult,
     topServicesResult,
+    monthlyResult,
   ] = await Promise.all([
     // Số đơn theo từng trạng thái, ví dụ [{ _id: "COMPLETED", count: 12 }, ...]
     Order.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
@@ -125,7 +136,7 @@ export const getStats = async (req, res) => {
 
     // Điểm trung bình khách chấm kỹ thuật viên (customerRating.score)
     Order.aggregate([
-      { $match: { "customerRating.score": { $ne: null } } },
+      { $match: { "customerRating.score": { $ne: null }, "customerRating.hidden": { $ne: true } } },
       { $group: { _id: null, avg: { $avg: "$customerRating.score" }, count: { $sum: 1 } } },
     ]),
 
@@ -155,6 +166,18 @@ export const getStats = async (req, res) => {
       { $sort: { count: -1 } },
       { $limit: 5 },
     ]),
+
+    // Doanh thu và số đơn hoàn thành theo tháng (6 tháng gần nhất, tính theo ngày hoàn thành)
+    Order.aggregate([
+      { $match: { status: "COMPLETED", completedAt: { $gte: monthStart(5) } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m", date: "$completedAt", timezone: TZ } },
+          orders: { $sum: 1 },
+          revenue: { $sum: "$totalPrice" },
+        },
+      },
+    ]),
   ]);
 
   // Đổi mảng [{ _id, count }] thành object { PENDING: 3, COMPLETED: 12, ... }
@@ -169,6 +192,15 @@ export const getStats = async (req, res) => {
     const key = toDateKey(new Date(fromDate.getTime() + i * 24 * 60 * 60 * 1000));
     const found = dailyMap.get(key);
     daily.push({ date: key, orders: found?.orders || 0, revenue: found?.revenue || 0 });
+  }
+
+  // Điền đủ 6 tháng (tháng không có đơn → 0), cũ trước mới sau
+  const monthlyMap = new Map(monthlyResult.map((m) => [m._id, m]));
+  const monthly = [];
+  for (let i = 5; i >= 0; i--) {
+    const key = toMonthKey(monthStart(i));
+    const found = monthlyMap.get(key);
+    monthly.push({ month: key, orders: found?.orders || 0, revenue: found?.revenue || 0 });
   }
 
   res.json({
@@ -191,6 +223,7 @@ export const getStats = async (req, res) => {
       },
       byStatus,
       daily,
+      monthly,
       topServices: topServicesResult.map((s) => ({ name: s._id || "Không rõ", count: s.count })),
     },
   });

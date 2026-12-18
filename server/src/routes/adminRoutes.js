@@ -6,6 +6,12 @@ import {
   cancelOrder,
   getStats,
 } from "../controllers/adminOrderController.js";
+import {
+  getPayments,
+  getReviews,
+  setReviewHidden,
+  getTechnicianPerformance,
+} from "../controllers/adminReportController.js";
 import { protect, authorize } from "../middleware/authMiddleware.js";
 
 const router = Router();
@@ -18,5 +24,9 @@ router.get("/orders", getOrders); //                        GET /api/admin/order
 router.get("/orders/:id/candidates", getOrderCandidates); // GET /api/admin/orders/:id/candidates?all=true
 router.get("/orders/:id", getOrderById); //                 GET /api/admin/orders/:id
 router.put("/orders/:id/cancel", cancelOrder); //           PUT /api/admin/orders/:id/cancel
+router.patch("/orders/:id/review", setReviewHidden); //     PATCH /api/admin/orders/:id/review
+router.get("/payments", getPayments); //                    GET /api/admin/payments?method=&paid=&from=&to=
+router.get("/reviews", getReviews); //                      GET /api/admin/reviews?type=&hidden=&maxScore=
+router.get("/technician-performance", getTechnicianPerformance); // GET /api/admin/technician-performance?days=30
 
 export default router;

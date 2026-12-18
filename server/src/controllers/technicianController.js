@@ -220,6 +220,7 @@ export const getMyRating = async (req, res) => {
       $match: {
         technicianId: req.user._id,
         "customerRating.score": { $ne: null },
+        "customerRating.hidden": { $ne: true }, // bỏ đánh giá admin đã ẩn
       },
     },
     {

@@ -35,6 +35,7 @@ import {
 } from "recharts";
 import adminApi from "../api/adminApi";
 import StatCard from "../components/StatCard";
+import TechnicianPerformance from "../components/TechnicianPerformance";
 import { ORDER_STATUS, formatPrice } from "../utils/orderFormat";
 
 // Màu cho từng trạng thái trong biểu đồ tròn (Recharts cần mã màu cụ thể)
@@ -114,7 +115,9 @@ export default function Dashboard() {
     );
   }
 
-  const { totals, byStatus, daily, topServices } = stats;
+  const { totals, byStatus, daily, topServices, monthly = [] } = stats;
+  // "2026-12" → "T12/2026" cho trục ngang biểu đồ theo tháng
+  const monthlyData = monthly.map((m) => ({ ...m, label: `T${Number(m.month.slice(5))}/${m.month.slice(0, 4)}` }));
 
   // Dữ liệu biểu đồ cột + đường: thêm nhãn ngày ngắn
   const dailyData = daily.map((d) => ({ ...d, label: formatDayLabel(d.date) }));
@@ -239,8 +242,8 @@ export default function Dashboard() {
         </Box>
       </ChartCard>
 
-      {/* Hàng dưới: 2 khung chia đôi */}
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2, mt: 2 }}>
+      {/* Hàng dưới: 3 khung chia đều (trạng thái, top dịch vụ, doanh thu theo tháng) */}
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr", lg: "repeat(3, 1fr)" }, gap: 2, mt: 2 }}>
         <ChartCard title="Tỉ lệ trạng thái đơn hàng">
           {statusData.length === 0 ? (
             <Typography sx={{ color: "text.secondary" }}>Chưa có đơn hàng</Typography>
@@ -284,6 +287,28 @@ export default function Dashboard() {
             ))
           )}
         </ChartCard>
+
+        <ChartCard title="Doanh thu 6 tháng gần nhất">
+          <Box sx={{ height: 300 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={monthlyData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <CartesianGrid stroke="#eef2f7" vertical={false} />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: "#64748b", fontSize: 12 }} />
+                <YAxis tickFormatter={formatShortMoney} tickLine={false} axisLine={false} tick={{ fill: "#64748b", fontSize: 12 }} />
+                <Tooltip
+                  // Doanh thu hiện dạng tiền, kèm số đơn hoàn thành của tháng
+                  formatter={(value, name, item) => [`${formatPrice(value)} (${item.payload.orders} đơn)`, "Doanh thu"]}
+                />
+                <Bar dataKey="revenue" name="Doanh thu" fill="#16a34a" radius={[6, 6, 0, 0]} maxBarSize={40} />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </Box>
+        </ChartCard>
+      </Box>
+
+      {/* Hàng cuối: bảng hiệu suất kỹ thuật viên, dùng cùng khoảng 7/30 ngày */}
+      <Box sx={{ mt: 2 }}>
+        <TechnicianPerformance days={days} />
       </Box>
     </Box>
   );

@@ -6,6 +6,8 @@ import Customers from "./pages/Customers";
 import Technicians from "./pages/Technicians";
 import Services from "./pages/Services";
 import Orders from "./pages/Orders";
+import Payments from "./pages/Payments";
+import Reviews from "./pages/Reviews";
 import Login from "./pages/Login";
 
 export default function App() {
@@ -23,6 +25,8 @@ export default function App() {
             <Route path="/technicians" element={<Technicians />} />
             <Route path="/services" element={<Services />} />
             <Route path="/orders" element={<Orders />} />
+            <Route path="/payments" element={<Payments />} />
+            <Route path="/reviews" element={<Reviews />} />
           </Route>
         </Route>
 
