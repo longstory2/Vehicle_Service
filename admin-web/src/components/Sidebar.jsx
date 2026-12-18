@@ -5,11 +5,15 @@ import PeopleIcon from "@mui/icons-material/PeopleAltOutlined";
 import EngineeringIcon from "@mui/icons-material/EngineeringOutlined";
 import BuildIcon from "@mui/icons-material/HandymanOutlined";
 import ReceiptIcon from "@mui/icons-material/ReceiptLongOutlined";
+import PaymentsIcon from "@mui/icons-material/PaymentsOutlined";
+import ReviewsIcon from "@mui/icons-material/RateReviewOutlined";
 
 // Danh sách menu: muốn thêm/bớt mục chỉ cần sửa mảng này
 const menuItems = [
   { text: "Tổng quan", path: "/", icon: <DashboardIcon /> },
   { text: "Đơn hàng", path: "/orders", icon: <ReceiptIcon /> },
+  { text: "Thanh toán", path: "/payments", icon: <PaymentsIcon /> },
+  { text: "Đánh giá", path: "/reviews", icon: <ReviewsIcon /> },
   { text: "Khách hàng", path: "/customers", icon: <PeopleIcon /> },
   { text: "Kỹ thuật viên", path: "/technicians", icon: <EngineeringIcon /> },
   { text: "Dịch vụ", path: "/services", icon: <BuildIcon /> },

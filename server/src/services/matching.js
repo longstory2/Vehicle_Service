@@ -105,7 +105,7 @@ export const rankTechnicians = async (order, { excludeIds = [], onlyOnline = tru
 
     // Sao trung bình khách chấm cho từng kỹ thuật viên (từ lịch sử đơn)
     const ratings = await Order.aggregate([
-      { $match: { technicianId: { $in: userIds }, "customerRating.score": { $ne: null } } },
+      { $match: { technicianId: { $in: userIds }, "customerRating.score": { $ne: null }, "customerRating.hidden": { $ne: true } } },
       { $group: { _id: "$technicianId", avg: { $avg: "$customerRating.score" }, count: { $sum: 1 } } },
     ]);
     // Số đơn đã nhận hôm nay (không tính đơn bị hủy)

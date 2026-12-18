@@ -13,8 +13,20 @@ const adminApi = {
 
   // Số liệu Dashboard; params ví dụ { days: 7 }
   getStats: (params) => axiosClient.get("/admin/stats", { params }),
-       // Bảng xếp hạng kỹ thuật viên cho 1 đơn; params ví dụ { all: true } để xem cả người offline
-     getCandidates: (id, params) => axiosClient.get(`/admin/orders/${id}/candidates`, { params }),
+  // Bảng xếp hạng kỹ thuật viên cho 1 đơn; params ví dụ { all: true } để xem cả người offline
+  getCandidates: (id, params) => axiosClient.get(`/admin/orders/${id}/candidates`, { params }),
+
+  // Thanh toán của các đơn hoàn thành; params ví dụ { method: "vnpay", paid: "false", from, to, page, limit }
+  getPayments: (params) => axiosClient.get("/admin/payments", { params }),
+
+  // Đánh giá; params ví dụ { type: "customer", hidden: "false", maxScore: 2, page, limit }
+  getReviews: (params) => axiosClient.get("/admin/reviews", { params }),
+
+  // Ẩn (true) hoặc hiện lại (false) một đánh giá; type: "customer" | "technician"
+  setReviewHidden: (orderId, type, hidden) => axiosClient.patch(`/admin/orders/${orderId}/review`, { type, hidden }),
+
+  // Hiệu suất kỹ thuật viên trong N ngày; params ví dụ { days: 30 }
+  getTechnicianPerformance: (params) => axiosClient.get("/admin/technician-performance", { params }),
 };
 
 export default adminApi;

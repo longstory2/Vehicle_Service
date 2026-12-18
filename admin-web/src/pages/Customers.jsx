@@ -14,7 +14,10 @@ import {
   Alert,
   Snackbar,
   CircularProgress,
+  Button,
 } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import EditIcon from "@mui/icons-material/Edit";
 import LockIcon from "@mui/icons-material/Lock";
 import LockOpenIcon from "@mui/icons-material/LockOpen";
 import userApi from "../api/userApi";
@@ -22,6 +25,7 @@ import PageHeader from "../components/PageHeader";
 import SearchBox from "../components/SearchBox";
 import PersonCell from "../components/PersonCell";
 import useConfirm from "../hooks/useConfirm";
+import CustomerFormDialog from "../components/CustomerFormDialog";
 
 export default function Customers() {
   const [customers, setCustomers] = useState([]);
@@ -30,6 +34,8 @@ export default function Customers() {
   const [search, setSearch] = useState("");
   const [toast, setToast] = useState(null); // { message, severity } hoặc null
   const confirm = useConfirm(); // hộp xác nhận dùng chung
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState(null); // null = thêm mới, object = đang sửa
 
   // Tải danh sách khách hàng theo ô tìm kiếm
   const loadCustomers = useCallback(async () => {
@@ -51,6 +57,24 @@ export default function Customers() {
   useEffect(() => {
     loadCustomers();
   }, [loadCustomers]);
+
+  // Mở hộp thoại thêm mới / sửa
+  const handleAdd = () => {
+    setEditing(null);
+    setDialogOpen(true);
+  };
+  const handleEdit = (customer) => {
+    setEditing(customer);
+    setDialogOpen(true);
+  };
+
+  // Lưu từ hộp thoại: lỗi thì để hộp thoại tự hiện câu báo, thành công thì đóng và tải lại
+  const handleSave = async (data) => {
+    const res = editing ? await userApi.updateCustomer(editing._id, data) : await userApi.createCustomer(data);
+    setDialogOpen(false);
+    setToast({ message: res.data.message, severity: "success" });
+    loadCustomers();
+  };
 
   // Khóa / mở khóa tài khoản khách hàng
   const handleToggleLock = async (customer) => {
@@ -83,7 +107,15 @@ export default function Customers() {
 
     return (
     <Box>
-      <PageHeader title="Khách hàng" subtitle={`${customers.length} khách hàng đã đăng ký`} />
+      <PageHeader
+        title="Khách hàng"
+        subtitle={`${customers.length} khách hàng đã đăng ký`}
+        action={
+          <Button variant="contained" startIcon={<AddIcon />} onClick={handleAdd}>
+            Thêm khách hàng
+          </Button>
+        }
+      />
 
       {loadError && <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>}
 
@@ -141,6 +173,11 @@ export default function Customers() {
                     />
                   </TableCell>
                   <TableCell align="center">
+                    <Tooltip title="Sửa">
+                      <IconButton onClick={() => handleEdit(c)}>
+                        <EditIcon />
+                      </IconButton>
+                    </Tooltip>
                     <Tooltip title={c.isLocked ? "Mở khóa" : "Khóa tài khoản"}>
                       <IconButton color={c.isLocked ? "success" : "error"} onClick={() => handleToggleLock(c)}>
                         {c.isLocked ? <LockOpenIcon /> : <LockIcon />}
@@ -154,7 +191,11 @@ export default function Customers() {
         </TableContainer>
       </Paper>
 
-      {/* Thông báo góc phải dưới sau khi khóa / mở khóa */}
+      {dialogOpen && (
+        <CustomerFormDialog customer={editing} onClose={() => setDialogOpen(false)} onSubmit={handleSave} />
+      )}
+
+      {/* Thông báo góc phải dưới sau khi lưu, khóa / mở khóa */}
       <Snackbar
         open={Boolean(toast)}
         autoHideDuration={3000}

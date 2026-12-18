@@ -91,10 +91,14 @@ const orderSchema = new mongoose.Schema(
         customerRating: {
             score: { type: Number, min: 1, max: 5, default: null },
             comment: { type: String, default: "" },
+            // Admin ẩn đánh giá vi phạm: không tính vào điểm trung bình, không dùng khi ghép cặp
+            hidden: { type: Boolean, default: false },
         },
         technicianRating: {
             score: { type: Number, min: 1, max: 5, default: null },
             comment: { type: String, default: "" },
+            // Admin ẩn nhận xét vi phạm của kỹ thuật viên về khách
+            hidden: { type: Boolean, default: false },
         },
         paymentMethod: {
             type: String,
