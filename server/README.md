@@ -37,3 +37,29 @@ Các API chính (đều có tiền tố `/api` và yêu cầu Bearer token):
 - `PUT /orders/:id/parts/respond`: khách gửi `{ accepted: true|false }`.
 - `PUT /orders/:id/complete`: kỹ thuật viên hoàn tất và chốt hóa đơn.
 - `PUT /orders/:id/customer-rating`, `PUT /orders/:id/technician-rating`: lưu đánh giá sau hoàn thành.
+
+## Cấu hình ghép cặp
+
+- Quản trị viên chỉnh trọng số SAW, bán kính tìm, số đơn tối đa trong ngày và số kỹ thuật viên đề xuất ở trang **Cấu hình ghép cặp** của web quản trị.
+- API: `GET /api/admin/matching-config`, `PUT /api/admin/matching-config`, `POST /api/admin/matching-config/preview` (xếp hạng thử một đơn, không lưu).
+- Cấu hình lưu trong collection `settings` (key `matching`). Chưa lưu lần nào thì dùng giá trị mặc định trong `src/services/matchingConfig.js`.
+- Thời gian chờ kỹ thuật viên phản hồi (60 giây) giữ cố định vì ứng dụng đếm ngược theo con số này.
+
+## Kiểm thử tự động
+
+```bash
+npm install   # lần đầu, cài thêm supertest và mongodb-memory-server
+npm test      # chạy toàn bộ file trong thư mục tests/
+```
+
+- Mỗi file test tự bật một MongoDB tạm trong bộ nhớ, không đụng tới database thật và không cần file `.env`.
+- Lần chạy đầu tiên `mongodb-memory-server` tải bản MongoDB về máy (khoảng vài chục MB), các lần sau chạy ngay.
+- Gồm: xác thực và phân quyền (`auth.test.js`), thuật toán SAW và cấu hình (`matching.test.js`), vòng đời đơn kể cả TC12 và TC13 (`order-flow.test.js`), chức năng quản trị (`admin.test.js`).
+
+## Kiểm thử lại TC12, TC13 trên server thật
+
+```bash
+node scripts/kiem-thu-tc12-tc13.js https://<địa chỉ server>/api
+```
+
+Dùng tài khoản mẫu do `npm run seed` tạo (khách hàng mẫu, KTV Demo A, KTV Demo B). Kết quả lưu vào `ket-qua-tc12-tc13.txt`.

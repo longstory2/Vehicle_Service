@@ -1,16 +1,19 @@
 import Technician from "../models/Technician.js";
 import Service from "../models/Service.js";
 import Order from "../models/order.js";
+import { isOfferStillValid, offerStillValid } from "./orderOfferTimeout.js";
+import { DEFAULT_MATCHING_CONFIG, getMatchingConfig } from "./matchingConfig.js";
 
-// ===== Tham số thuật toán (theo mục thiết kế ghép cặp trong đề cương) =====
-export const MATCHING_CONFIG = {
-  // Trọng số SAW: khoảng cách, đánh giá, kỹ năng, khối lượng công việc (tổng = 1)
-  weights: { distance: 0.4, rating: 0.3, skill: 0.2, load: 0.1 },
-  initialRadiusKm: 5, // bán kính tìm ban đầu
-  radiusStepKm: 2.5, // mỗi vòng không có ai thì mở rộng thêm
-  maxRadiusKm: 10, // bán kính tối đa
-  maxOrdersPerShift: 8, // số đơn tối đa một kỹ thuật viên nhận trong ngày
-  onlineWindowMs: 2 * 60 * 1000, // coi là "đang trực" nếu hỏi đơn trong 2 phút gần nhất
+// Tham số thuật toán: đọc từ cấu hình quản trị viên đã lưu (services/matchingConfig.js), chưa lưu thì dùng mặc định
+// MATCHING_CONFIG giữ lại tên cũ, là bộ tham số MẶC ĐỊNH
+export const MATCHING_CONFIG = DEFAULT_MATCHING_CONFIG;
+
+// Các bán kính sẽ thử lần lượt, ví dụ 5 → 7,5 → 10 km; luôn kết thúc đúng ở bán kính tối đa
+export const radiusSteps = (cfg) => {
+  const steps = [];
+  for (let r = cfg.initialRadiusKm; r < cfg.maxRadiusKm - 1e-9; r += cfg.radiusStepKm) steps.push(r);
+  steps.push(cfg.maxRadiusKm);
+  return steps;
 };
 
 // Đơn đang được xử lý → kỹ thuật viên của đơn đó đang bận
@@ -51,22 +54,24 @@ const findNearby = (order, radiusKm) =>
   ]);
 
 // Kỹ thuật viên đang có offer chưa phản hồi không được giữ thêm đơn khác.
+// Chỉ tính lượt mời còn hạn; lượt mời quá hạn (chưa kịp chuyển sang EXPIRED) không giữ chân ai.
 export const getTechniciansHoldingOffer = async () => {
+  const now = new Date();
+  const isHolding = (offer) => offer.response === "PENDING" && isOfferStillValid(offer, now);
   const orders = await Order.find({
     status: "PENDING",
-    offers: { $elemMatch: { response: "PENDING" } },
+    offers: { $elemMatch: { response: "PENDING", ...offerStillValid(now) } },
   }).select("offers");
 
-  return orders.flatMap((order) =>
-    order.offers.filter((offer) => offer.response === "PENDING").map((offer) => offer.technicianId)
-  );
+  return orders.flatMap((order) => order.offers.filter(isHolding).map((offer) => offer.technicianId));
 };
 
 // Xếp hạng kỹ thuật viên cho một đơn
 // options.excludeIds: những người đã được gửi offer ở đơn này hoặc đang giữ offer khác
 // options.onlyOnline: false = xem cả người đang offline (dùng cho admin xem thử)
-export const rankTechnicians = async (order, { excludeIds = [], onlyOnline = true } = {}) => {
-  const cfg = MATCHING_CONFIG;
+// options.config: cấu hình nháp để xem thử (bỏ trống = cấu hình đang dùng)
+export const rankTechnicians = async (order, { excludeIds = [], onlyOnline = true, config = null } = {}) => {
+  const cfg = config || (await getMatchingConfig());
   const vehicleType = normalizeVehicleType(order.serviceDetails?.vehicleType);
 
   // Dịch vụ trong đơn (lưu dạng tên) → tìm bản ghi services để so với kỹ năng
@@ -79,8 +84,8 @@ export const rankTechnicians = async (order, { excludeIds = [], onlyOnline = tru
   );
   const onlineSince = new Date(Date.now() - cfg.onlineWindowMs);
 
-  // Mở rộng bán kính dần: 5 → 7,5 → 10 km cho đến khi có ứng viên
-  for (let radiusKm = cfg.initialRadiusKm; radiusKm <= cfg.maxRadiusKm; radiusKm += cfg.radiusStepKm) {
+  // Mở rộng bán kính dần (mặc định 5 → 7,5 → 10 km) cho đến khi có ứng viên
+  for (const radiusKm of radiusSteps(cfg)) {
     const nearby = await findNearby(order, radiusKm);
 
     // ----- Bước 1: lọc ứng viên hợp lệ -----
@@ -157,6 +162,6 @@ export const rankTechnicians = async (order, { excludeIds = [], onlyOnline = tru
     }
   }
 
-  // Đã mở rộng tới 10 km mà không có ai
+  // Đã mở rộng tới bán kính tối đa mà không có ai
   return { radiusKm: cfg.maxRadiusKm, vehicleType, serviceId: service?._id ?? null, candidates: [] };
 };

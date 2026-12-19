@@ -8,6 +8,7 @@ import Services from "./pages/Services";
 import Orders from "./pages/Orders";
 import Payments from "./pages/Payments";
 import Reviews from "./pages/Reviews";
+import MatchingConfig from "./pages/MatchingConfig";
 import Login from "./pages/Login";
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
             <Route path="/orders" element={<Orders />} />
             <Route path="/payments" element={<Payments />} />
             <Route path="/reviews" element={<Reviews />} />
+            <Route path="/matching-config" element={<MatchingConfig />} />
           </Route>
         </Route>
 

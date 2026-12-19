@@ -2,7 +2,7 @@ import Order from "../models/order.js";
 import Technician from "../models/Technician.js";
 import { getTechniciansHoldingOffer, rankTechnicians } from "./matching.js";
 
-import { expireTimedOutCustomerSelectedOffers } from "./orderOfferTimeout.js";
+import { expireTimedOutCustomerSelectedOffers, newOfferExpiresAt } from "./orderOfferTimeout.js";
 
 
 import { notifyNewOffer } from "../utils/pushNotification.js";
@@ -52,6 +52,8 @@ export const dispatchOrder = async (orderId) => {
   const best = candidates[0];
 
   // Ghi offer CÓ ĐIỀU KIỆN: nếu 2 lần quét chạy cùng lúc thì chỉ một lần ghi được
+  const now = new Date();
+  const expiresAt = await newOfferExpiresAt(now); // hạn chót theo thời gian chờ đang cấu hình
   const result = await Order.updateOne(
     {
       _id: order._id,
@@ -60,7 +62,7 @@ export const dispatchOrder = async (orderId) => {
       offers: { $not: { $elemMatch: { response: "PENDING" } } },
       "offers.technicianId": { $ne: best.technicianId }, // chưa từng gửi cho người này
     },
-    { $push: { offers: { technicianId: best.technicianId, offeredAt: new Date(), response: "PENDING" } } }
+    { $push: { offers: { technicianId: best.technicianId, offeredAt: now, expiresAt, response: "PENDING" } } }
   );
   if (result.modifiedCount === 0) return null;
 

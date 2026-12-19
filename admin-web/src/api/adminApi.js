@@ -27,6 +27,11 @@ const adminApi = {
 
   // Hiệu suất kỹ thuật viên trong N ngày; params ví dụ { days: 30 }
   getTechnicianPerformance: (params) => axiosClient.get("/admin/technician-performance", { params }),
+
+  // Cấu hình thuật toán ghép cặp: xem, lưu, và xếp hạng thử một đơn bằng cấu hình nháp (không lưu)
+  getMatchingConfig: () => axiosClient.get("/admin/matching-config"),
+  updateMatchingConfig: (config) => axiosClient.put("/admin/matching-config", config),
+  previewMatching: (orderId, config, all) => axiosClient.post("/admin/matching-config/preview", { orderId, config, all }),
 };
 
 export default adminApi;

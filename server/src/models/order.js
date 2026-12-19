@@ -144,6 +144,12 @@ const orderSchema = new mongoose.Schema(
                     type: Date,
                     required: true,
                 },
+                // Hạn chót phản hồi = offeredAt + thời gian chờ đang cấu hình lúc gửi lời mời
+                // (null với lượt mời cũ → server tính offeredAt + 60 giây)
+                expiresAt: {
+                    type: Date,
+                    default: null,
+                },
                 response: {
                     type: String,
                     enum: ["PENDING", "ACCEPTED", "REJECTED", "EXPIRED"],

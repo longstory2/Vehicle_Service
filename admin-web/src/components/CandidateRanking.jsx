@@ -27,6 +27,62 @@ function SubScore({ value }) {
   );
 }
 
+// Bảng xếp hạng dùng chung (hộp chi tiết đơn và trang Cấu hình ghép cặp)
+// Props: candidates (kết quả rankTechnicians), topK (không bắt buộc: làm mờ những người ngoài K người đầu)
+export function RankingTable({ candidates, topK }) {
+  return (
+    <Table size="small">
+      <TableHead>
+        <TableRow>
+          <TableCell>#</TableCell>
+          <TableCell>Kỹ thuật viên</TableCell>
+          <TableCell>Khoảng cách</TableCell>
+          <TableCell>Đánh giá</TableCell>
+          <TableCell>Kỹ năng</TableCell>
+          <TableCell>Đơn hôm nay</TableCell>
+          <TableCell align="right">Score</TableCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {candidates.map((c, index) => (
+          // Hạng 1 = người đứng đầu → tô nền cam nhạt; người ngoài top-K (khách không thấy) làm mờ
+          <TableRow
+            key={c.technicianId}
+            sx={{ bgcolor: index === 0 ? "#fff4e5" : "inherit", opacity: topK && index >= topK ? 0.55 : 1 }}
+          >
+            <TableCell sx={{ fontWeight: 700 }}>{index + 1}</TableCell>
+            <TableCell>
+              <Typography sx={{ fontWeight: 500 }}>{c.fullName}</Typography>
+              <Typography variant="body2" sx={{ color: "text.secondary" }}>
+                {c.phone}
+              </Typography>
+            </TableCell>
+            <TableCell>
+              {formatNumber(c.distanceKm)} km
+              <SubScore value={c.scores.distance} />
+            </TableCell>
+            <TableCell>
+              {c.ratingAvg ? `${formatNumber(c.ratingAvg, 1)} ★ (${c.ratingCount})` : "Chưa có"}
+              <SubScore value={c.scores.rating} />
+            </TableCell>
+            <TableCell>
+              {/* Có chữ, không chỉ dựa vào màu */}
+              <Chip size="small" label={c.scores.skill === 1 ? "Có" : "Không"} color={c.scores.skill === 1 ? "success" : "default"} />
+            </TableCell>
+            <TableCell>
+              {c.ordersToday}
+              <SubScore value={c.scores.load} />
+            </TableCell>
+            <TableCell align="right" sx={{ fontWeight: 700 }}>
+              {formatNumber(c.score, 3)}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
 // Bảng xếp hạng kỹ thuật viên của một đơn theo thuật toán SAW (GET /api/admin/orders/:id/candidates)
 // Props: orderId
 export default function CandidateRanking({ orderId }) {
@@ -56,7 +112,7 @@ export default function CandidateRanking({ orderId }) {
   if (error) return <Alert severity="error">{error}</Alert>;
   if (!result) return <CircularProgress size={24} />;
 
-  const { weights, radiusKm, candidates } = result;
+  const { weights, radiusKm, maxRadiusKm, candidates } = result;
 
   return (
     <Box>
@@ -77,56 +133,11 @@ export default function CandidateRanking({ orderId }) {
       {candidates.length === 0 ? (
         <Alert severity="info">
           {showAll
-            ? "Không có kỹ thuật viên phù hợp trong bán kính 10 km."
+            ? `Không có kỹ thuật viên phù hợp trong bán kính ${maxRadiusKm ?? 10} km.`
             : "Hiện chưa có kỹ thuật viên phù hợp đang trực (hoặc tất cả đã được gửi đơn này)."}
         </Alert>
       ) : (
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell>#</TableCell>
-              <TableCell>Kỹ thuật viên</TableCell>
-              <TableCell>Khoảng cách</TableCell>
-              <TableCell>Đánh giá</TableCell>
-              <TableCell>Kỹ năng</TableCell>
-              <TableCell>Đơn hôm nay</TableCell>
-              <TableCell align="right">Score</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {candidates.map((c, index) => (
-              // Hạng 1 = người sẽ được gửi đơn trước → tô nền cam nhạt
-              <TableRow key={c.technicianId} sx={{ bgcolor: index === 0 ? "#fff4e5" : "inherit" }}>
-                <TableCell sx={{ fontWeight: 700 }}>{index + 1}</TableCell>
-                <TableCell>
-                  <Typography sx={{ fontWeight: 500 }}>{c.fullName}</Typography>
-                  <Typography variant="body2" sx={{ color: "text.secondary" }}>
-                    {c.phone}
-                  </Typography>
-                </TableCell>
-                <TableCell>
-                  {formatNumber(c.distanceKm)} km
-                  <SubScore value={c.scores.distance} />
-                </TableCell>
-                <TableCell>
-                  {c.ratingAvg ? `${formatNumber(c.ratingAvg, 1)} ★ (${c.ratingCount})` : "Chưa có"}
-                  <SubScore value={c.scores.rating} />
-                </TableCell>
-                <TableCell>
-                  {/* Có chữ, không chỉ dựa vào màu */}
-                  <Chip size="small" label={c.scores.skill === 1 ? "Có" : "Không"} color={c.scores.skill === 1 ? "success" : "default"} />
-                </TableCell>
-                <TableCell>
-                  {c.ordersToday}
-                  <SubScore value={c.scores.load} />
-                </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700 }}>
-                  {formatNumber(c.score, 3)}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <RankingTable candidates={candidates} />
       )}
     </Box>
   );
