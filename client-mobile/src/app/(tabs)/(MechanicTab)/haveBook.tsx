@@ -37,6 +37,8 @@ type Order = {
     offers?: {
         technicianId: string;
         offeredAt: string;
+        // Hạn chót phản hồi do server tính theo thời gian chờ quản trị viên cấu hình (lượt mời cũ không có → null)
+        expiresAt?: string | null;
         response: "PENDING" | "ACCEPTED" | "REJECTED" | "EXPIRED";
     }[];
 };
@@ -189,8 +191,11 @@ const HaveBookScreen = () => {
                     const details = item.serviceDetails;
                     const isWorking = workingId === item._id;
                     const pendingOffer = item.offers?.find((offer) => offer.response === "PENDING");
+                    // Đếm ngược theo hạn chót server gửi về; lượt mời cũ chưa có expiresAt thì tính 60 giây như trước
                     const offerExpiresAt = pendingOffer
-                        ? Date.parse(pendingOffer.offeredAt) + 60_000
+                        ? pendingOffer.expiresAt
+                            ? Date.parse(pendingOffer.expiresAt)
+                            : Date.parse(pendingOffer.offeredAt) + 60_000
                         : 0;
                     const remainingSeconds = currentTime > 0 && item.customerSelectedTechnician && pendingOffer
                         ? Math.max(0, Math.ceil((offerExpiresAt - currentTime) / 1000))
