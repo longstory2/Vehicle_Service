@@ -3,8 +3,8 @@ import User from "../models/User.js";
 import {
   getTechniciansHoldingOffer,
   rankTechnicians,
-  MATCHING_CONFIG,
 } from "../services/matching.js";
+import { getMatchingConfig } from "../services/matchingConfig.js";
 // Các trạng thái "đang xử lý": đã có kỹ thuật viên nhận nhưng chưa hoàn thành
 const ACTIVE_STATUSES = ["ACCEPTED", "ARRIVED", "INSPECTING", "AWAITING_PARTS_APPROVAL", "REPAIRING"];
 
@@ -239,7 +239,9 @@ export const getOrderCandidates = async (req, res) => {
   }
 
   const showAll = req.query.all === "true";
+  const config = await getMatchingConfig(); // cấu hình ghép cặp đang dùng
   const result = await rankTechnicians(order, {
+    config,
     excludeIds: showAll
       ? []
       : [
@@ -249,5 +251,5 @@ export const getOrderCandidates = async (req, res) => {
     onlyOnline: !showAll,
   });
 
-  res.json({ success: true, data: { ...result, weights: MATCHING_CONFIG.weights } });
+  res.json({ success: true, data: { ...result, weights: config.weights, maxRadiusKm: config.maxRadiusKm } });
 };

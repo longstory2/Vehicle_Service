@@ -7,6 +7,7 @@ import BuildIcon from "@mui/icons-material/HandymanOutlined";
 import ReceiptIcon from "@mui/icons-material/ReceiptLongOutlined";
 import PaymentsIcon from "@mui/icons-material/PaymentsOutlined";
 import ReviewsIcon from "@mui/icons-material/RateReviewOutlined";
+import TuneIcon from "@mui/icons-material/TuneOutlined";
 
 // Danh sách menu: muốn thêm/bớt mục chỉ cần sửa mảng này
 const menuItems = [
@@ -17,6 +18,7 @@ const menuItems = [
   { text: "Khách hàng", path: "/customers", icon: <PeopleIcon /> },
   { text: "Kỹ thuật viên", path: "/technicians", icon: <EngineeringIcon /> },
   { text: "Dịch vụ", path: "/services", icon: <BuildIcon /> },
+  { text: "Cấu hình ghép cặp", path: "/matching-config", icon: <TuneIcon /> },
 ];
 
 export default function Sidebar() {

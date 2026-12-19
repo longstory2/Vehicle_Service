@@ -18,8 +18,11 @@ app.use(express.json());
 
 // In ra mỗi request sau khi xử lý xong, ví dụ: "POST /api/auth/login → 200"
 // Giúp kiểm tra app mobile / Admin Web có gọi tới được server hay không
+// Khi chạy kiểm thử tự động (NODE_ENV=test) thì không in, cho kết quả test dễ đọc
 app.use((req, res, next) => {
-  res.on("finish", () => console.log(`${req.method} ${req.originalUrl} → ${res.statusCode}`));
+  if (process.env.NODE_ENV !== "test") {
+    res.on("finish", () => console.log(`${req.method} ${req.originalUrl} → ${res.statusCode}`));
+  }
   next();
 });
 

@@ -1,10 +1,12 @@
 import mongoose from "mongoose";
 import Order from "../models/order.js";
 import { getTechniciansHoldingOffer, rankTechnicians } from "../services/matching.js";
+import { getMatchingConfig } from "../services/matchingConfig.js";
 
 import {
     expireTimedOutCustomerSelectedOffers,
-    TECHNICIAN_OFFER_TIMEOUT_MS,
+    newOfferExpiresAt,
+    offerStillValid,
 } from "../services/orderOfferTimeout.js";
 
 import { notifyNewOffer, sendPushToUser } from "../utils/pushNotification.js";
@@ -58,10 +60,12 @@ const parseOrderRequest = (body) => {
     };
 };
 
+// Danh sách đề xuất cho khách: top-K theo điểm SAW (K do quản trị viên cấu hình, mặc định 5)
 const getRankedCandidates = async (order) => {
     const excludeIds = await getTechniciansHoldingOffer();
-    const { candidates } = await rankTechnicians(order, { excludeIds });
-    return candidates.slice(0, 5);
+    const config = await getMatchingConfig();
+    const { candidates } = await rankTechnicians(order, { excludeIds, config });
+    return candidates.slice(0, config.topK);
 };
 
 const toPublicCandidate = (candidate) => ({
@@ -111,6 +115,7 @@ export const createOrder = async (req, res) => {
         });
     }
 
+    const offeredAt = new Date();
     const order = await Order.create({
         ...parsed.data,
         customerId: req.user._id,
@@ -120,7 +125,8 @@ export const createOrder = async (req, res) => {
         candidateTechnicians: candidates.map(toPublicCandidate),
         offers: [{
             technicianId: selectedTechnician.technicianId,
-            offeredAt: new Date(),
+            offeredAt,
+            expiresAt: await newOfferExpiresAt(offeredAt), // hạn chót theo thời gian chờ đang cấu hình
             response: "PENDING",
         }],
     });
@@ -194,6 +200,8 @@ export const selectNextOrderTechnician = async (req, res) => {
         });
     }
 
+    const offeredAt = new Date();
+    const expiresAt = await newOfferExpiresAt(offeredAt); // hạn chót theo thời gian chờ đang cấu hình
     const updatedOrder = await Order.findOneAndUpdate(
         {
             _id: id,
@@ -207,7 +215,8 @@ export const selectNextOrderTechnician = async (req, res) => {
             $push: {
                 offers: {
                     technicianId: selectedTechnicianId,
-                    offeredAt: new Date(),
+                    offeredAt,
+                    expiresAt,
                     response: "PENDING",
                 },
             },
@@ -881,7 +890,8 @@ export const acceptOrder = async (req, res) => {
         });
     }
 
-    const offerDeadline = new Date(Date.now() - TECHNICIAN_OFFER_TIMEOUT_MS);
+    // Đơn khách tự chọn: chỉ nhận / từ chối được khi lượt mời còn hạn (chưa quá thời gian chờ)
+    const offerValid = offerStillValid(new Date());
     const order = await Order.findOneAndUpdate(
         {
             _id: id,
@@ -894,7 +904,7 @@ export const acceptOrder = async (req, res) => {
                         $elemMatch: {
                             technicianId: req.user._id,
                             response: "PENDING",
-                            offeredAt: { $gt: offerDeadline },
+                            ...offerValid,
                         },
                     },
                 },
@@ -949,7 +959,8 @@ export const rejectOrder = async (req, res) => {
         });
     }
 
-    const offerDeadline = new Date(Date.now() - TECHNICIAN_OFFER_TIMEOUT_MS);
+    // Đơn khách tự chọn: chỉ nhận / từ chối được khi lượt mời còn hạn (chưa quá thời gian chờ)
+    const offerValid = offerStillValid(new Date());
     const order = await Order.findOneAndUpdate(
         {
             _id: id,
@@ -962,7 +973,7 @@ export const rejectOrder = async (req, res) => {
                         $elemMatch: {
                             technicianId: req.user._id,
                             response: "PENDING",
-                            offeredAt: { $gt: offerDeadline },
+                            ...offerValid,
                         },
                     },
                 },

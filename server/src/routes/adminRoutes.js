@@ -12,6 +12,11 @@ import {
   setReviewHidden,
   getTechnicianPerformance,
 } from "../controllers/adminReportController.js";
+import {
+  getMatchingConfigHandler,
+  updateMatchingConfig,
+  previewMatching,
+} from "../controllers/adminConfigController.js";
 import { protect, authorize } from "../middleware/authMiddleware.js";
 
 const router = Router();
@@ -28,5 +33,8 @@ router.patch("/orders/:id/review", setReviewHidden); //     PATCH /api/admin/ord
 router.get("/payments", getPayments); //                    GET /api/admin/payments?method=&paid=&from=&to=
 router.get("/reviews", getReviews); //                      GET /api/admin/reviews?type=&hidden=&maxScore=
 router.get("/technician-performance", getTechnicianPerformance); // GET /api/admin/technician-performance?days=30
+router.get("/matching-config", getMatchingConfigHandler); //          GET /api/admin/matching-config
+router.put("/matching-config", updateMatchingConfig); //              PUT /api/admin/matching-config
+router.post("/matching-config/preview", previewMatching); //        POST /api/admin/matching-config/preview
 
 export default router;
