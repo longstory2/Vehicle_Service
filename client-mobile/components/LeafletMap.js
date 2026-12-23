@@ -3,7 +3,12 @@ import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { HO_CHI_MINH_BOUNDS } from '../constants/serviceArea';
 
-const LeafletMap = ({ location, technicianLocation = null, pickupLabel = 'Vị trí của bạn' }) => {
+const LeafletMap = ({
+  location,
+  technicianLocation = null,
+  pickupLabel = 'Vị trí của bạn',
+  onPickLocation = null,
+}) => {
   const initialCoords = [10.8015, 106.6935];
   const initialZoom = 16;
   const mapBounds = [
@@ -14,6 +19,13 @@ const LeafletMap = ({ location, technicianLocation = null, pickupLabel = 'Vị t
   const lastPickupLocationRef = useRef(null);
   const lastTechnicianLocationRef = useRef(null);
   const [isMapReady, setIsMapReady] = useState(false);
+
+  // Chỉ màn chọn địa chỉ mới cho kéo ghim
+  const canPickLocation = Boolean(onPickLocation);
+  useEffect(() => {
+    if (!isMapReady) return;
+    webViewRef.current?.injectJavaScript(`window.setPickupDraggable(${canPickLocation}); true;`);
+  }, [isMapReady, canPickLocation]);
 
   // Chờ Leaflet khởi tạo xong rồi mới gửi tọa độ từ form sang WebView.
   useEffect(() => {
@@ -63,6 +75,23 @@ const LeafletMap = ({ location, technicianLocation = null, pickupLabel = 'Vị t
   const handleWebViewMessage = (event) => {
     if (event.nativeEvent.data === 'leaflet-map-ready') {
       setIsMapReady(true);
+      return;
+    }
+
+    try {
+      const message = JSON.parse(event.nativeEvent.data);
+      if (
+        message.type === 'pickup-location-selected' &&
+        Number.isFinite(message.latitude) &&
+        Number.isFinite(message.longitude)
+      ) {
+        onPickLocation?.({
+          latitude: message.latitude,
+          longitude: message.longitude,
+        });
+      }
+    } catch {
+      // Ignore unrelated WebView messages.
     }
   };
 
@@ -127,12 +156,24 @@ const LeafletMap = ({ location, technicianLocation = null, pickupLabel = 'Vị t
           conAnchor: [22, 22],
           });
 
+        var canDragPickup = false;
+        window.setPickupDraggable = function(value) {
+          canDragPickup = value;
+          if (pickupMarker) pickupMarker.dragging[value ? 'enable' : 'disable']();
+        };
+
         window.showPickupLocation = function(latitude, longitude, label) {
           var coordinates = [latitude, longitude];
           if (pickupMarker) {
             pickupMarker.setLatLng(coordinates);
           } else {
-            pickupMarker = L.marker(coordinates).addTo(map);
+            pickupMarker = L.marker(coordinates, { draggable: canDragPickup }).addTo(map);
+            pickupMarker.on('dragend', function() {
+              var point = pickupMarker.getLatLng();
+              window.ReactNativeWebView.postMessage(JSON.stringify({
+                type: 'pickup-location-selected', latitude: point.lat, longitude: point.lng,
+              }));
+            });
           }
           map.flyTo(coordinates, 16);
           pickupMarker.bindPopup(label).openPopup();
@@ -230,6 +271,14 @@ window.clearTechnicianLocation = function() {
   lastRouteRequestedAt = 0;
 };
 
+        map.on('click', function(event) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({
+            type: 'pickup-location-selected',
+            latitude: event.latlng.lat,
+            longitude: event.latlng.lng,
+          }));
+        });
+
         window.ReactNativeWebView.postMessage('leaflet-map-ready');
 
       </script>
@@ -246,8 +295,7 @@ window.clearTechnicianLocation = function() {
         style={styles.webview}
         javaScriptEnabled={true}
         domStorageEnabled={true}
-        onMessage={handleWebViewMessage}
-      />
+        onMessage={handleWebViewMessage} />
     </View>
   );
 };

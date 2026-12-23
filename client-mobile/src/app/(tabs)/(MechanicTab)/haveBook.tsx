@@ -1,3 +1,4 @@
+// Kỹ thuật viên: nhận hoặc từ chối đơn
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
     ActivityIndicator,
@@ -12,6 +13,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { apiRequest } from "../../../../utils/api";
 import BackButton from "../../../../components/BackButton";
 import { subscribeOrderUpdates } from "../../../../utils/socket";
+
 type Customer = {
     fullName: string;
     phone?: string;
@@ -44,6 +46,7 @@ type Order = {
 };
 
 const HaveBookScreen = () => {
+    // ===== 1. Tham số và trạng thái =====
     const params = useLocalSearchParams<{ orderId?: string | string[] }>();
     const requestedOrderId = Array.isArray(params.orderId)
         ? params.orderId[0]
@@ -51,17 +54,19 @@ const HaveBookScreen = () => {
     const [orders, setOrders] = useState<Order[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
-    const [workingId, setWorkingId] = useState<string | null>(null);
+    const [workingId, setWorkingId] = useState<string | null>(null); // đơn đang xử lý
     const [errorMessage, setErrorMessage] = useState("");
-    const [currentTime, setCurrentTime] = useState(0);
+    const [currentTime, setCurrentTime] = useState(0); // dùng cho đếm ngược
 
-    const loading = useRef(false);
+    const loading = useRef(false); // tránh gọi API chồng nhau
 
+    // Đồng hồ cập nhật mỗi giây
     useEffect(() => {
         const timer = setInterval(() => setCurrentTime(Date.now()), 1000);
         return () => clearInterval(timer);
     }, []);
 
+    // ===== 2. Tải danh sách đơn =====
     const loadOrders = useCallback(
         async () => {
             if (loading.current) return;
@@ -111,6 +116,7 @@ const HaveBookScreen = () => {
         void loadOrders();
     };
 
+    // ===== 3. Nhận hoặc từ chối đơn =====
     const acceptOrder = async (orderId: string) => {
         setWorkingId(orderId);
 
@@ -146,6 +152,7 @@ const HaveBookScreen = () => {
         }
     };
 
+    // Đưa đơn mở từ thông báo lên đầu
     const visibleOrders = orders;
     const prioritizedOrders = requestedOrderId
         ? [...visibleOrders].sort(
@@ -155,11 +162,12 @@ const HaveBookScreen = () => {
         )
         : visibleOrders;
 
+    // ===== 4. Giao diện =====
     if (isLoading) {
         return (
             <View className="flex-1 items-center justify-center gap-2">
                 <ActivityIndicator />
-                <Text className="text-center text-[#666666]">Đang tải đơn hàng...</Text>
+                <Text className="text-center text-[#666666] font-jakarta">Đang tải đơn hàng...</Text>
             </View>
         );
     }
@@ -168,11 +176,11 @@ const HaveBookScreen = () => {
         <View className="flex-1 bg-[#f7f8fa]">
             <View className="min-h-14 flex-row items-center justify-center mt-10 bg-[#9dccf5]">
                 <BackButton style={{ position: "absolute", left: 10 }} />
-                <Text className="text-[20px] font-bold text-[#111111]">Đơn đang chờ</Text>
+                <Text className="text-[20px] font-jakarta-bold text-[#111111]">Đơn đang chờ</Text>
             </View>
 
             {errorMessage ? (
-                <Text className="mb-3 text-[#b00020]">{errorMessage}</Text>
+                <Text className="mb-3 text-[#b00020] font-jakarta">{errorMessage}</Text>
             ) : null}
 
             <FlatList
@@ -183,7 +191,7 @@ const HaveBookScreen = () => {
                     <RefreshControl refreshing={refreshing} onRefresh={refresh} />
                 }
                 ListEmptyComponent={
-                    <Text className="text-center text-[#666666]">
+                    <Text className="text-center text-[#666666] font-jakarta">
                         Hiện chưa có đơn nào đang chờ.
                     </Text>
                 }
@@ -207,47 +215,46 @@ const HaveBookScreen = () => {
                             className={`mb-3 gap-2 rounded-xl bg-white p-4 ${item._id === requestedOrderId
                                 ? "border-2 border-[#16835d]"
                                 : ""
-                                }`}
-                        >
+                                }`}>
                             {item._id === requestedOrderId ? (
-                                <Text className="font-bold text-[#16835d]">
+                                <Text className="font-jakarta-bold text-[#16835d]">
                                     Đơn mới dành cho bạn
                                 </Text>
                             ) : null}
-                            <Text className="text-[17px] font-bold">
+                            <Text className="text-[17px] font-jakarta-bold">
                                 {details.category || details.serviceName || "Yêu cầu dịch vụ"}
                             </Text>
 
-                            <Text>
+                            <Text className="font-jakarta">
                                 Khách hàng: {item.customerId?.fullName ?? "Khách hàng"}
                             </Text>
                             {item.customerId?.phone ? (
-                                <Text>Số điện thoại: {item.customerId.phone}</Text>
+                                <Text className="font-jakarta">Số điện thoại: {item.customerId.phone}</Text>
                             ) : null}
-                            <Text>
+                            <Text className="font-jakarta">
                                 Thời gian đặt: {new Date(item.createdAt).toLocaleString("vi-VN")}
                             </Text>
 
-                            <Text>Địa chỉ: {item.address}</Text>
+                            <Text className="font-jakarta">Địa chỉ: {item.address}</Text>
 
                             {details.vehicleType || details.vehicleMake ? (
-                                <Text>
+                                <Text className="font-jakarta">
                                     Xe: {[details.vehicleType, details.vehicleMake]
                                         .filter(Boolean)
                                         .join(" - ")}
                                 </Text>
                             ) : null}
 
-                            {details.plate ? <Text>Biển số: {details.plate}</Text> : null}
+                            {details.plate ? <Text className="font-jakarta">Biển số: {details.plate}</Text> : null}
                             {details.description ? (
-                                <Text>Mô tả: {details.description}</Text>
+                                <Text className="font-jakarta">Mô tả: {details.description}</Text>
                             ) : null}
 
-                            <Text className="font-bold">
+                            <Text className="font-jakarta-bold">
                                 Ước tính: {item.estimatedPrice.toLocaleString("vi-VN")} VND
                             </Text>
                             {remainingSeconds !== null ? (
-                                <Text className={offerExpired ? "font-bold text-[#b42318]" : "font-semibold text-[#b54708]"}>
+                                <Text className={offerExpired ? "font-jakarta-bold text-[#b42318]" : "font-jakarta-semibold text-[#b54708]"}>
                                     {offerExpired
                                         ? "Đã hết thời gian xác nhận"
                                         : `Vui lòng phản hồi trong ${remainingSeconds} giây`}
@@ -258,28 +265,25 @@ const HaveBookScreen = () => {
                                     accessibilityRole="button"
                                     disabled={isWorking || offerExpired}
                                     onPress={() => void rejectOrder(item._id)}
-                                    className="min-h-11 flex-1 items-center justify-center rounded-lg bg-[#b42318]"
-                                >
-                                    <Text className="font-bold text-white">Từ chối</Text>
+                                    className="min-h-11 flex-1 items-center justify-center rounded-lg bg-[#b42318]">
+                                    <Text className="font-jakarta-bold text-white">Từ chối</Text>
                                 </Pressable>
 
                                 <Pressable
                                     accessibilityRole="button"
                                     disabled={isWorking || offerExpired}
                                     onPress={() => void acceptOrder(item._id)}
-                                    className="min-h-11 flex-1 items-center justify-center rounded-lg bg-[#16835d]"
-                                >
+                                    className="min-h-11 flex-1 items-center justify-center rounded-lg bg-[#16835d]">
                                     {isWorking ? (
                                         <ActivityIndicator color="#fff" />
                                     ) : (
-                                        <Text className="font-bold text-white">Xác nhận đơn</Text>
+                                        <Text className="font-jakarta-bold text-white">Xác nhận đơn</Text>
                                     )}
                                 </Pressable>
                             </View>
                         </View>
                     );
-                }}
-            />
+                }} />
         </View>
     );
 };

@@ -17,4 +17,11 @@
     --color-destructive: #dc2626;
     --color-subscription: #8fd1bd;
 
+    --font-jakarta-extralight: "PlusJakartaSans-ExtraLight";
+    --font-jakarta-light: "PlusJakartaSans-Light";
+    --font-jakarta: "PlusJakartaSans-Regular";
+    --font-jakarta-medium: "PlusJakartaSans-Medium";
+    --font-jakarta-semibold: "PlusJakartaSans-SemiBold";
+    --font-jakarta-bold: "PlusJakartaSans-Bold";
+    --font-jakarta-extrabold: "PlusJakartaSans-ExtraBold";
 }

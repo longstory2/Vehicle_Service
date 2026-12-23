@@ -1,3 +1,4 @@
+// Khách: trang chủ, banner, dịch vụ phổ biến
 import { useAuth } from "../../../../context/AuthContext";
 import { Redirect, router } from "expo-router";
 import { useState } from "react";
@@ -36,12 +37,13 @@ const HomeScreen = () => {
                         accessibilityRole="button"
                         accessibilityLabel="Tài khoản"
                         onPress={() => router.push("/(tabs)/(CustomerTab)/account")}
-                        className="h-14 w-14 items-center justify-center rounded-full bg-white">
+                        style={{ width: 52, height: 52, borderRadius: 26 }}
+                        className="items-center justify-center bg-white">
                         <UserAvatar fullName={user.fullName} size={44} />
                     </TouchableOpacity>
 
                     <Text
-                        className="ml-3 flex-1 text-[20px] text-black">
+                        className="ml-3 flex-1 text-[20px] text-black font-jakarta-semibold">
                         Xin chào, {user.fullName.trim().split(/\s+/).pop() || "bạn"}
                     </Text>
 
@@ -86,10 +88,10 @@ const HomeScreen = () => {
 
                 <View className="mt-3 bg-white px-4 py-4">
                     <Text
-                        className="text-[28px] text-black font-bold">
+                        className="text-[28px] text-black font-jakarta-bold">
                         Chăm sóc xe
                     </Text>
-                    <Text className="text-[16px] text-black">
+                    <Text className="text-[16px] text-black font-jakarta">
                         Chăm sóc xe định kỳ sẽ giúp xe bền hơn
                     </Text>
 
@@ -101,9 +103,11 @@ const HomeScreen = () => {
                         ].map((tip) => (
                             <View key={tip} className="flex-row items-center">
                                 <View className="mr-3 h-11 w-11 items-center justify-center rounded-full bg-[#ff7628]">
-                                    <Text className="text-[26px] font-bold text-white">✓</Text>
+                                    <Text className="text-[26px] leading-[32px] font-jakarta-bold text-white">
+                                        ✓
+                                    </Text>
                                 </View>
-                                <Text className="flex-1 text-[16px] text-black">{tip}</Text>
+                                <Text className="flex-1 text-[16px] text-black font-jakarta">{tip}</Text>
                             </View>
                         ))}
                     </View>
@@ -111,7 +115,7 @@ const HomeScreen = () => {
 
                 <View className="mt-3 bg-white py-4">
                     <Text
-                        className="mb-3 px-4 text-[27px] text-black font-bold">
+                        className="mb-3 px-4 text-[27px] text-black font-jakarta-bold">
                         Các dịch vụ hay đặt nhất
                     </Text>
 
@@ -124,31 +128,25 @@ const HomeScreen = () => {
                             <View
                                 key={service.id}
                                 style={{ width: serviceCardWidth }}
-                                className="rounded-2xl bg-[#f2f2f2] p-3"
-                            >
+                                className="rounded-2xl bg-[#f2f2f2] p-3">
                                 <Image
                                     source={service.image}
                                     resizeMode="cover"
                                     style={{ width: "100%", height: 112 }}
-                                    className="rounded-sm"
-                                />
+                                    className="rounded-sm" />
 
-                                <Text
-                                    className="mt-2 text-[15px] text-black"
-                                    style={{ fontFamily: "Jakarta-Bold" }}
-                                >
+                                <Text className="mt-2 text-[15px] text-black font-jakarta-bold">
                                     {service.title}
                                 </Text>
-                                <Text className="mt-1 text-[14px] text-black">
+                                <Text className="mt-1 text-[14px] text-black font-jakarta">
                                     Giá: {service.price}
                                 </Text>
 
                                 <TouchableOpacity
                                     accessibilityRole="button"
                                     onPress={goToBooking}
-                                    className="mt-3 self-end rounded-full bg-[#a9e1ff] px-5 py-3"
-                                >
-                                    <Text className="text-[14px] text-black font-bold">
+                                    className="mt-3 self-end rounded-full bg-[#a9e1ff] px-5 py-3">
+                                    <Text className="text-[14px] text-black font-jakarta-bold">
                                         Đặt ngay
                                     </Text>
                                 </TouchableOpacity>
@@ -158,7 +156,7 @@ const HomeScreen = () => {
                 </View>
 
                 <View className="mt-3 bg-white px-4 py-4">
-                    <Text className="mb-3 text-[27px] text-black font-bold">
+                    <Text className="mb-3 text-[27px] text-black font-jakarta-bold">
                         Các loại dịch vụ
                     </Text>
 
@@ -168,10 +166,9 @@ const HomeScreen = () => {
                                 key={category.id}
                                 accessibilityRole="button"
                                 onPress={() => router.push("/(tabs)/(CustomerTab)/service")}
-                                className="min-h-[145px] flex-1 items-center justify-center rounded-xl bg-[#2795c8] px-2 py-4"
-                            >
-                                <Text className="text-[38px]">{category.icon}</Text>
-                                <Text className="mt-3 text-center text-[14px] text-white">
+                                className="min-h-[145px] flex-1 items-center justify-center rounded-xl bg-[#2795c8] px-2 py-4">
+                                <Text className="text-[38px] font-jakarta">{category.icon}</Text>
+                                <Text className="mt-3 text-center text-[14px] text-white font-jakarta">
                                     {category.title}
                                 </Text>
                             </TouchableOpacity>

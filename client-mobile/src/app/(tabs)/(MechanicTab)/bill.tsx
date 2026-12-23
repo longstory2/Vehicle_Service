@@ -1,16 +1,17 @@
+import KeyboardScrollView from "../../../../components/KeyboardScrollView";
+import { formatCurrency, paymentMethodLabels } from "../../../../utils/format";
 import { useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
     Pressable,
-    ScrollView,
     Text,
     TextInput,
     View,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { apiRequest, ApiError } from "../../../../utils/api";
+import { subscribeOrderUpdates } from "../../../../utils/socket";
 import BackButton from "../../../../components/BackButton";
 import { formatOrderId } from "../../../../utils/orderId";
 
@@ -34,16 +35,12 @@ type Order = {
     additionalParts?: { name: string; quantity: number; unitPrice: number }[];
     customerId?: { fullName?: string; phone?: string } | null;
     technicianRating?: { score: number | null; comment: string };
+    customerRating?: { score: number | null; comment: string };
 };
 
-const formatCurrency = (amount: number) => `${amount.toLocaleString("vi-VN")}đ`;
-const paymentMethodLabels: Record<string, string> = {
-    cash: "Tiền mặt",
-    momo: "MoMo",
-    vnpay: "VNPay",
-};
 
 const Bill = () => {
+    // ===== 1. Tham số và trạng thái =====
     const params = useLocalSearchParams<{ orderId?: string | string[] }>();
     const orderId = Array.isArray(params.orderId) ? params.orderId[0] : params.orderId;
     const [order, setOrder] = useState<Order | null>(null);
@@ -55,33 +52,49 @@ const Bill = () => {
     const [confirmingCashPayment, setConfirmingCashPayment] = useState(false);
     const [switchingToCash, setSwitchingToCash] = useState(false);
 
+    // ===== 2. Tải đơn và tự cập nhật =====
     useEffect(() => {
         let active = true;
+        let isLoading = false; // tránh gọi API chồng nhau
         if (!orderId) return () => {
             active = false;
         };
 
-        void apiRequest<Order>(`/orders/${orderId}`)
-            .then((data) => {
+        const refreshOrder = async () => {
+            if (isLoading) return;
+            isLoading = true;
+            try {
+                const data = await apiRequest<Order>(`/orders/${orderId}`);
                 if (active) {
                     setOrder(data);
                     setError("");
                 }
-            })
-            .catch((loadError: unknown) => {
+            } catch (loadError: unknown) {
                 if (active) {
                     setError(loadError instanceof Error ? loadError.message : "Không tải được hóa đơn.");
                 }
-            })
-            .finally(() => {
+            } finally {
+                isLoading = false;
                 if (active) setLoading(false);
-            });
+            }
+        };
+
+        void refreshOrder();
+        // Thời gian thực
+        const unsubscribe = subscribeOrderUpdates((event) => {
+            if (event.orderId === orderId) void refreshOrder();
+        });
+        // Dự phòng khi mất kết nối
+        const timer = setInterval(() => void refreshOrder(), 15000);
 
         return () => {
             active = false;
+            unsubscribe();
+            clearInterval(timer);
         };
     }, [orderId]);
 
+    // ===== 3. Gửi đánh giá khách hàng =====
     const submitRating = async () => {
         if (!order || submittingRating) return;
         setSubmittingRating(true);
@@ -102,6 +115,7 @@ const Bill = () => {
         }
     };
 
+    // ===== 4. Xác nhận đã nhận tiền mặt =====
     const saveCashPaymentConfirmation = async () => {
         if (!order || confirmingCashPayment) return;
         setConfirmingCashPayment(true);
@@ -121,6 +135,7 @@ const Bill = () => {
         }
     };
 
+    // Hỏi lại trước khi xác nhận
     const confirmCashPayment = () => {
         Alert.alert(
             "Xác nhận thanh toán tiền mặt",
@@ -135,6 +150,7 @@ const Bill = () => {
         );
     };
 
+    // ===== 5. Đổi VNPay sang tiền mặt =====
     const saveSwitchToCash = async () => {
         if (!order || switchingToCash) return;
         setSwitchingToCash(true);
@@ -175,36 +191,37 @@ const Bill = () => {
         );
     };
 
+    // ===== 6. Các màn phụ: thiếu mã đơn, đang tải, lỗi =====
     if (!orderId) {
         return (
-            <SafeAreaView className="flex-1 items-center justify-center gap-3 p-5">
-                <Text accessibilityRole="alert" className="text-center text-[#b42318]">
+            <View className="flex-1 items-center justify-center gap-3 p-5">
+                <Text accessibilityRole="alert" className="text-center text-[#b42318] font-jakarta">
                     Không tìm thấy mã đơn để hiển thị hóa đơn.
                 </Text>
                 <Pressable onPress={() => router.back()} className="items-center rounded-[10px] bg-[#80b5f8] p-3.5">
-                    <Text className="text-base font-bold text-[#111111]">Quay lại</Text>
+                    <Text className="text-base font-jakarta-bold text-[#111111]">Quay lại</Text>
                 </Pressable>
-            </SafeAreaView>
+            </View>
         );
     }
 
     if (loading) {
         return (
-            <SafeAreaView className="flex-1 items-center justify-center gap-3 p-5">
+            <View className="flex-1 items-center justify-center gap-3 p-5">
                 <ActivityIndicator />
-                <Text>Đang tải hóa đơn...</Text>
-            </SafeAreaView>
+                <Text className="font-jakarta">Đang tải hóa đơn...</Text>
+            </View>
         );
     }
 
     if (!order) {
         return (
-            <SafeAreaView className="flex-1 items-center justify-center gap-3 p-5">
-                <Text accessibilityRole="alert" className="text-center text-[#b42318]">{error}</Text>
+            <View className="flex-1 items-center justify-center gap-3 p-5">
+                <Text accessibilityRole="alert" className="text-center text-[#b42318] font-jakarta">{error}</Text>
                 <Pressable onPress={() => router.back()} className="items-center rounded-[10px] bg-[#80b5f8] p-3.5">
-                    <Text className="text-base font-bold text-[#111111]">Quay lại</Text>
+                    <Text className="text-base font-jakarta-bold text-[#111111]">Quay lại</Text>
                 </Pressable>
-            </SafeAreaView>
+            </View>
         );
     }
 
@@ -216,88 +233,91 @@ const Bill = () => {
         || (order.paymentMethod === "cash" && Boolean(order.cashPaymentConfirmedAt))
         || (order.paymentMethod === "vnpay" && Boolean(order.onlinePayment?.paidAt));
 
+    // ===== 7. Giao diện chính =====
     return (
-        <SafeAreaView edges={["top"]} className="flex-1 bg-[#f5f5f5]">
-            <View className="relative min-h-14 flex-row items-center justify-center bg-[#9dccf5] px-5">
+        <View className="flex-1 bg-[#f5f5f5]">
+            <View className="min-h-14 flex-row items-center justify-center mt-10 bg-[#9dccf5]">
                 <BackButton style={{ position: "absolute", left: 10 }} />
-                <Text className="text-lg font-bold text-[#111111]">Hóa đơn và đánh giá</Text>
+                <Text className="text-lg font-jakarta-bold text-[#111111]">Hóa đơn và đánh giá</Text>
             </View>
-            {error ? <Text accessibilityRole="alert" className="text-center text-[#b42318]">{error}</Text> : null}
-            <ScrollView contentContainerClassName="gap-3 p-3.5 pb-8" showsVerticalScrollIndicator={false}>
+            {error ? <Text accessibilityRole="alert" className="text-center text-[#b42318] font-jakarta">{error}</Text> : null}
+            <KeyboardScrollView contentContainerClassName="gap-3 p-3.5 pb-8" showsVerticalScrollIndicator={false}>
+                {/* Chi tiết đơn */}
                 <View className="gap-2.5 rounded-xl bg-white p-4">
-                    <Text className="text-lg font-bold text-[#111111]">Chi tiết đơn</Text>
-                    <Text className="text-[15px] text-[#444444]">
-                        <Text className="font-bold">Mã đơn</Text>: {formatOrderId(order._id, order.displayId)}
+                    <Text className="text-lg font-jakarta-bold text-[#111111]">Chi tiết đơn</Text>
+                    <Text className="text-[15px] text-[#444444] font-jakarta">
+                        <Text className="font-jakarta-bold">Mã đơn</Text>: {formatOrderId(order._id, order.displayId)}
                     </Text>
-                    <Text className="text-[15px] text-[#444444]">
-                        <Text className="font-bold">Dịch vụ</Text>: {serviceName}
+                    <Text className="text-[15px] text-[#444444] font-jakarta">
+                        <Text className="font-jakarta-bold">Dịch vụ</Text>: {serviceName}
                     </Text>
 
-                    <Text className="text-[15px] text-[#444444]">
-                        <Text className="font-bold">Xe</Text>: {[order.serviceDetails.vehicleType, order.serviceDetails.vehicleMake]
+                    <Text className="text-[15px] text-[#444444] font-jakarta">
+                        <Text className="font-jakarta-bold">Xe</Text>: {[order.serviceDetails.vehicleType, order.serviceDetails.vehicleMake]
                             .filter(Boolean)
                             .join(" ") || "Chưa cung cấp"}
                     </Text>
-                    <Text className="text-[15px] text-[#444444]">
-                        <Text className="font-bold">Biển số</Text>: {order.serviceDetails.plate || "Chưa cung cấp"}
+                    <Text className="text-[15px] text-[#444444] font-jakarta">
+                        <Text className="font-jakarta-bold">Biển số</Text>: {order.serviceDetails.plate || "Chưa cung cấp"}
                     </Text>
 
-                    <Text className="text-[15px] text-[#444444]">
-                        <Text className="font-bold">Khách hàng</Text>: {order.customerId?.fullName || "Chưa có thông tin"}
+                    <Text className="text-[15px] text-[#444444] font-jakarta">
+                        <Text className="font-jakarta-bold">Khách hàng</Text>: {order.customerId?.fullName || "Chưa có thông tin"}
                     </Text>
 
-                    <Text className="text-[15px] text-[#444444]">
-                        <Text className="font-bold">Số điện thoại</Text>: {order.customerId?.phone || "Chưa cung cấp"}
+                    <Text className="text-[15px] text-[#444444] font-jakarta">
+                        <Text className="font-jakarta-bold">Số điện thoại</Text>: {order.customerId?.phone || "Chưa cung cấp"}
                     </Text>
                 </View>
 
+                {/* Chi tiết giá và thanh toán */}
                 <View className="gap-2.5 rounded-xl bg-white p-4">
-                    <Text className="text-lg font-bold text-[#111111]">Chi tiết giá</Text>
+                    <Text className="text-lg font-jakarta-bold text-[#111111]">Chi tiết giá</Text>
                     <View className="flex-row justify-between gap-3">
-                        <Text className="text-[15px] text-[#444444]">Phí dịch vụ cơ bản</Text>
-                        <Text className="text-[15px] text-[#444444]">{formatCurrency(order.estimatedPrice)}</Text>
+                        <Text className="text-[15px] text-[#444444] font-jakarta">Phí dịch vụ cơ bản</Text>
+                        <Text className="text-[15px] text-[#444444] font-jakarta">{formatCurrency(order.estimatedPrice)}</Text>
                     </View>
                     {order.additionalParts?.map((part, index) => (
                         <View key={`${part.name}-${index}`} className="flex-row justify-between gap-3">
-                            <Text className="text-[15px] text-[#444444]">
+                            <Text className="text-[15px] text-[#444444] font-jakarta">
                                 {part.name} x {part.quantity}
                             </Text>
-                            <Text className="text-[15px] text-[#444444]">{formatCurrency(part.unitPrice * part.quantity)}</Text>
+                            <Text className="text-[15px] text-[#444444] font-jakarta">{formatCurrency(part.unitPrice * part.quantity)}</Text>
                         </View>
                     ))}
                     <View className="mt-1.5 flex-row justify-between gap-3 border-t border-[#dddddd] pt-3">
-                        <Text className="text-[17px] font-bold text-[#111111]">Tổng cộng</Text>
-                        <Text className={`text-lg font-bold ${canShowRating ? "text-[#027a48]" : "text-[#d92d20]"}`}>
+                        <Text className="text-[17px] font-jakarta-bold text-[#111111]">Tổng cộng</Text>
+                        <Text className={`text-lg font-jakarta-bold ${canShowRating ? "text-[#027a48]" : "text-[#d92d20]"}`}>
                             {formatCurrency(total)}
                         </Text>
                     </View>
-                    <Text className="text-[15px] text-[#444444]">
-                        <Text className="font-bold">Phương thức thanh toán</Text>: {paymentMethodLabels[order.paymentMethod] ?? order.paymentMethod}
+                    <Text className="text-[15px] text-[#444444] font-jakarta">
+                        <Text className="font-jakarta-bold">Phương thức thanh toán</Text>: {paymentMethodLabels[order.paymentMethod] ?? order.paymentMethod}
                     </Text>
 
-                    <Text className="text-[15px] text-[#444444]">
-                        <Text className="font-bold">Trạng thái đơn</Text>: {order.status === "COMPLETED" ? "Hoàn thành" : order.status}
+                    <Text className="text-[15px] text-[#444444] font-jakarta">
+                        <Text className="font-jakarta-bold">Trạng thái đơn</Text>: {order.status === "COMPLETED" ? "Hoàn thành" : order.status}
                     </Text>
 
                     {order.completedAt ? (
-                        <Text className="text-[15px] text-[#444444]">
-                            <Text className="font-bold">Thời gian hoàn thành</Text>: {new Date(order.completedAt).toLocaleString("vi-VN")}
+                        <Text className="text-[15px] text-[#444444] font-jakarta">
+                            <Text className="font-jakarta-bold">Thời gian hoàn thành</Text>: {new Date(order.completedAt).toLocaleString("vi-VN")}
                         </Text>
                     ) : null}
 
+                    {/* VNPay */}
                     {order.paymentMethod === "vnpay" ? (
                         <>
-                            <Text className="text-[15px] text-[#444444]">
-                                <Text className="font-bold">Trạng thái thanh toán</Text>: {order.onlinePayment?.paidAt ? "Khách đã thanh toán VNPay" : "Chờ khách thanh toán VNPay"}
+                            <Text className="text-[15px] text-[#444444] font-jakarta">
+                                <Text className="font-jakarta-bold">Trạng thái thanh toán</Text>: {order.onlinePayment?.paidAt ? "Khách đã thanh toán VNPay" : "Chờ khách thanh toán VNPay"}
                             </Text>
                             {order.status === "COMPLETED" && !order.onlinePayment?.paidAt ? (
                                 <Pressable
                                     accessibilityRole="button"
                                     disabled={switchingToCash}
                                     onPress={switchToCash}
-                                    className={`items-center rounded-[10px] p-3.5 ${switchingToCash ? "bg-[#b8d5f3]" : "bg-[#80b5f8]"}`}
-                                >
-                                    <Text className="text-base font-bold text-[#111111]">
+                                    className={`items-center rounded-[10px] p-3.5 ${switchingToCash ? "bg-[#b8d5f3]" : "bg-[#80b5f8]"}`}>
+                                    <Text className="text-base font-jakarta-bold text-[#111111]">
                                         {switchingToCash ? "Đang thay đổi..." : "Thay đổi qua tiền mặt"}
                                     </Text>
                                 </Pressable>
@@ -305,19 +325,19 @@ const Bill = () => {
                         </>
                     ) : null}
 
+                    {/* Tiền mặt */}
                     {order.paymentMethod === "cash" ? (
                         <>
-                            <Text className="text-[15px] text-[#444444]">
-                                Trạng thái thanh toán: {order.cashPaymentConfirmedAt ? "Đã xác nhận nhận tiền mặt" : "Chưa xác nhận nhận tiền mặt"}
+                            <Text className="text-[15px] text-[#444444] font-jakarta">
+                                <Text className="font-jakarta-bold">Trạng thái thanh toán:</Text> {order.cashPaymentConfirmedAt ? "Đã xác nhận nhận tiền mặt" : "Chưa xác nhận nhận tiền mặt"}
                             </Text>
                             {order.status === "COMPLETED" && !order.cashPaymentConfirmedAt ? (
                                 <Pressable
                                     accessibilityRole="button"
                                     disabled={confirmingCashPayment}
                                     onPress={confirmCashPayment}
-                                    className={`items-center rounded-[10px] p-3.5 ${confirmingCashPayment ? "bg-[#b8d5f3]" : "bg-[#80b5f8]"}`}
-                                >
-                                    <Text className="text-base font-bold text-[#111111]">
+                                    className={`items-center rounded-[10px] p-3.5 ${confirmingCashPayment ? "bg-[#b8d5f3]" : "bg-[#80b5f8]"}`}>
+                                    <Text className="text-base font-jakarta-bold text-[#111111]">
                                         {confirmingCashPayment ? "Đang xác nhận..." : "Xác nhận đã nhận tiền mặt"}
                                     </Text>
                                 </Pressable>
@@ -326,18 +346,38 @@ const Bill = () => {
                     ) : null}
 
                 </View>
+                {/* Đánh giá khách dành cho kỹ thuật viên */}
+                {order.customerRating?.score ? (
+                    <View className="gap-2.5 rounded-xl bg-white p-4">
+                        <Text className="text-lg font-jakarta-bold text-[#111111]">Đánh giá từ khách hàng</Text>
+                        <Text className="text-[15px] text-[#444444] font-jakarta">
+                            <Text className="font-jakarta-bold">Khách đã đánh giá kỹ thuật viên:</Text> {order.customerRating.score}/5 sao.
+                        </Text>
+                        {order.customerRating.comment ? (
+                            <Text className="text-[15px] text-[#444444] font-jakarta">
+                                <Text className="font-jakarta-bold">Nhận xét của khách hàng:</Text> {order.customerRating.comment}
+                            </Text>
+                        ) : null}
+                    </View>
+                ) : null}
+
+                {/* Kỹ thuật viên đánh giá khách hàng */}
                 {canShowRating ? (
                     <View className="gap-2.5 rounded-xl bg-white p-4">
-                        <Text className="text-lg font-bold text-[#111111]">Đánh giá khách hàng</Text>
+                        <Text className="text-lg font-jakarta-bold text-[#111111]">Đánh giá khách hàng</Text>
                         {order.technicianRating?.score ? (
                             <>
-                                <Text className="text-[15px] text-[#444444]">Bạn đã đánh giá {order.technicianRating.score}/5 sao.</Text>
+                                <Text className="text-[15px] text-[#444444] font-jakarta">
+                                    <Text className="font-jakarta-bold">Bạn đã đánh giá:</Text> {order.technicianRating.score}/5 sao
+                                </Text>
                                 {order.technicianRating.comment ? (
-                                    <Text className="text-[15px] text-[#444444]">Nhận xét: {order.technicianRating.comment}</Text>
+                                    <Text className="text-[15px] text-[#444444] font-jakarta">
+                                        <Text className="font-jakarta-bold">Nhận xét:</Text> {order.technicianRating.comment}
+                                    </Text>
                                 ) : null}
                             </>
                         ) : order.status !== "COMPLETED" ? (
-                            <Text className="text-[15px] text-[#444444]">Bạn có thể đánh giá sau khi đơn hoàn thành.</Text>
+                            <Text className="text-[15px] text-[#444444] font-jakarta">Bạn có thể đánh giá sau khi đơn hoàn thành.</Text>
                         ) : (
                             <>
                                 <View className="flex-row justify-center gap-2">
@@ -348,8 +388,7 @@ const Bill = () => {
                                                 key={score}
                                                 accessibilityRole="button"
                                                 accessibilityLabel={`${score} sao`}
-                                                onPress={() => setRating(score)}
-                                            >
+                                                onPress={() => setRating(score)}>
                                                 <Text className={`text-4xl ${score <= rating ? "text-[#ffb900]" : "text-[#999999]"}`}>★</Text>
                                             </Pressable>
                                         );
@@ -361,15 +400,13 @@ const Bill = () => {
                                     onChangeText={setReview}
                                     placeholder="Nhận xét (không bắt buộc)"
                                     multiline
-                                    className="min-h-[100px] rounded-[10px] border border-[#d0d5dd] p-3"
-                                />
+                                    className="min-h-[100px] rounded-[10px] border border-[#d0d5dd] p-3 font-jakarta" />
                                 <Pressable
                                     accessibilityRole="button"
                                     disabled={submittingRating}
                                     onPress={() => void submitRating()}
-                                    className="items-center rounded-[10px] bg-[#80b5f8] p-3.5"
-                                >
-                                    <Text className="text-base font-bold text-[#111111]">
+                                    className="items-center rounded-[10px] bg-[#80b5f8] p-3.5">
+                                    <Text className="text-base font-jakarta-bold text-[#111111]">
                                         {submittingRating ? "Đang gửi..." : "Gửi đánh giá"}
                                     </Text>
                                 </Pressable>
@@ -377,8 +414,8 @@ const Bill = () => {
                         )}
                     </View>
                 ) : null}
-            </ScrollView>
-        </SafeAreaView>
+            </KeyboardScrollView>
+        </View>
     );
 };
 

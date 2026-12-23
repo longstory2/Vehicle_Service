@@ -1,5 +1,6 @@
+// Kỹ thuật viên: bật nhận đơn, xử lý đơn đang làm
 import { useAuth } from "../../../../context/AuthContext";
-import { Redirect, router, useFocusEffect, useNavigation } from "expo-router";
+import { Redirect, router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiRequest } from "../../../../utils/api";
 import { ActivityIndicator, Alert, ImageSourcePropType, Pressable, Text, TextInput, TouchableOpacity, View, Image, useWindowDimensions, Linking } from "react-native";
@@ -8,10 +9,12 @@ import LeafletMap from "../../../../components/LeafletMap";
 import { icons } from "../../../../constants/icon";
 import DraggableOrderSheet from "../../../../components/DraggableOrderSheet";
 import InfoSection from "../../../../components/InfoSection";
+import PaymentSummary from "../../../../components/PaymentSummary";
 import { useLocationSearch, type PickupLocation } from "../../../../utils/useLocationSearch";
 import { getCurrentLocation } from "../../../../utils/getCurrentLocation";
 import { subscribeOrderUpdates } from "../../../../utils/socket";
 import { startBackgroundLocation, stopBackgroundLocation } from "../../../../utils/backgroundLocation";
+
 type ServiceRecord = {
     _id: string;
     name: string;
@@ -19,6 +22,7 @@ type ServiceRecord = {
     vehicleType: "motorbike" | "car";
 };
 
+// Đưa các cách ghi loại xe về "motorbike" / "car"
 const normalizeVehicleType = (vehicleType: string) => {
     const normalized = vehicleType.trim().toLocaleLowerCase("vi");
     if (normalized === "motorbike" || normalized === "motorcycle" || normalized === "xe máy") {
@@ -78,6 +82,7 @@ type QuickActionProps = {
     onPress: () => void;
 };
 
+// Nút lối tắt ở cuối trang chủ
 const QuickAction = ({ icon, label, onPress }: QuickActionProps) => (
     <Pressable
         accessibilityRole="button"
@@ -86,17 +91,18 @@ const QuickAction = ({ icon, label, onPress }: QuickActionProps) => (
         <View className="h-[52px] w-[52px] items-center justify-center rounded-[13px] bg-[#f3f3f3]">
             <Image source={icon} className="h-8 w-8" resizeMode="contain" />
         </View>
-        <Text numberOfLines={1} className="text-center text-xs font-bold text-[#111111]">
+        <Text numberOfLines={1} className="text-center text-xs font-jakarta-bold text-[#111111]">
             {label}
         </Text>
     </Pressable>
 );
 
 const MechanicHome = () => {
+    // ===== 1. Trạng thái =====
     const { isLoaded, isSignedIn, user } = useAuth();
-    const navigation = useNavigation();
     const { height } = useWindowDimensions();
-    const [isAcceptingOrders, setIsAcceptingOrders] = useState(true);
+    // false cho tới khi server trả trạng thái thật, tránh gửi vị trí khi đang tắt
+    const [isAcceptingOrders, setIsAcceptingOrders] = useState(false);
     const {
         pickupLocation,
         pickupAddress,
@@ -105,6 +111,7 @@ const MechanicHome = () => {
         addressSuggestions,
         handlePickupAddressChange,
         setPickupLocationFromCoordinates,
+        setPickupLocationFromMapCoordinates,
         searchPickupLocation,
         selectAddressSuggestion,
     } = useLocationSearch();
@@ -123,7 +130,9 @@ const MechanicHome = () => {
     const [servicesError, setServicesError] = useState("");
     const [isUpdatingOrder, setIsUpdatingOrder] = useState(false);
     const [locationHeartbeatError, setLocationHeartbeatError] = useState("");
-    const lastOpenedAvailableOrderId = useRef<string | null>(null);
+    const lastOpenedAvailableOrderId = useRef<string | null>(null); // tránh mở lặp cùng một đơn mới
+
+    // Danh sách đề xuất: bỏ dịch vụ kiểm tra, chỉ giữ đúng loại xe
     const availableServices = services.filter((service) => {
         if (service.name.trim().toLocaleLowerCase("vi") === "kiểm tra, chẩn đoán tại chỗ") {
             return false;
@@ -134,6 +143,7 @@ const MechanicHome = () => {
         return service.vehicleType === normalizedVehicleType;
     });
 
+    // ===== 2. Tải danh sách dịch vụ =====
     useEffect(() => {
         let isCurrent = true;
 
@@ -159,6 +169,8 @@ const MechanicHome = () => {
             isCurrent = false;
         };
     }, []);
+
+    // ===== 3. Bật/tắt nhận đơn và định vị =====
     const toggleAvailability = async () => {
         const nextValue = !isAcceptingOrders;
 
@@ -194,6 +206,7 @@ const MechanicHome = () => {
             );
         }
     };
+
     // Khi bấm nút GPS: tìm địa chỉ gần nhất trước rồi cập nhật nội dung ô nhập.
     const requestCurrentLocation = async () => {
         try {
@@ -219,6 +232,7 @@ const MechanicHome = () => {
         router.push("/(tabs)/(MechanicTab)/history");
     };
 
+    // Lấy trạng thái nhận đơn đã lưu trên server
     useEffect(() => {
         let isMounted = true;
 
@@ -242,6 +256,7 @@ const MechanicHome = () => {
         };
     }, []);
 
+    // Khi đang nhận đơn: gửi vị trí lên server mỗi 45 giây
     useEffect(() => {
         if (!isAcceptingOrders) return;
 
@@ -318,6 +333,7 @@ const MechanicHome = () => {
         };
     }, [isAcceptingOrders]);
 
+    // ===== 4. Tải đơn đang làm hoặc đơn mới =====
     useFocusEffect(
         useCallback(() => {
             let isFocused = true;
@@ -390,19 +406,12 @@ const MechanicHome = () => {
         }, []),
     );
 
-    const hasActiveOrder = activeOrder !== null;
-
-    useEffect(() => {
-        navigation.setOptions({
-            tabBarStyle: { display: hasActiveOrder ? "none" : "flex" },
-        });
-    }, [hasActiveOrder, navigation]);
-
     const activeOrderId = activeOrder?._id;
 
     const activeOrderStatus = activeOrder?.status;
     const activeOrderAddress = activeOrder?.address;
 
+    // ===== 5. Chia sẻ vị trí với khách khi đang có đơn =====
     useEffect(() => {
         if (
             !activeOrderId ||
@@ -497,6 +506,7 @@ const MechanicHome = () => {
         };
     }, [activeOrderId, activeOrderStatus, activeOrderAddress]);
 
+    // ===== 6. Các bước xử lý đơn =====
     const markInspecting = async () => {
         if (!activeOrder || isUpdatingOrder) return;
 
@@ -534,6 +544,11 @@ const MechanicHome = () => {
                 { method: "PUT", body: { name: partName.trim(), quantity, unitPrice } },
             );
             setActiveOrder(updated);
+            // Xóa ô nhập để không gửi nhầm phụ tùng cũ cho lần sau
+            setSelectedPartId("");
+            setPartName("");
+            setPartUnitPrice("");
+            setPartQuantity("1");
         } catch (error) {
             Alert.alert(
                 "Không gửi được đề xuất",
@@ -589,6 +604,7 @@ const MechanicHome = () => {
         }
     };
 
+    // Kiểm tra đăng nhập và vai trò
     if (!isLoaded) {
         return null;
     }
@@ -601,13 +617,9 @@ const MechanicHome = () => {
         return <Redirect href="/(tabs)/(CustomerTab)/home" />;
     }
 
+    // Đang có đơn
     if (activeOrder) {
         const details = activeOrder.serviceDetails;
-        const additionalPartsCost = activeOrder.additionalParts?.reduce(
-            (total, part) => total + part.quantity * part.unitPrice,
-            0,
-        ) ?? 0;
-        const currentTotalPrice = activeOrder.totalPrice ?? activeOrder.estimatedPrice;
         const mechanicStatusText = {
             ACCEPTED: "Đã xác nhận đơn",
             ARRIVED: "Đã đến vị trí khách",
@@ -630,8 +642,7 @@ const MechanicHome = () => {
                                 ? activeOrder.technicianLocation
                                 : null)
                         }
-                        pickupLabel="Vị trí khách hàng"
-                    />
+                        pickupLabel="Vị trí khách hàng" />
                 </View>
                 <DraggableOrderSheet
                     expanded={isOrderSheetExpanded}
@@ -640,21 +651,24 @@ const MechanicHome = () => {
                     swipeEnabled
                     compactContent={
                         <View className="px-[22px] pb-2.5">
-                            <Text className="text-[15px] font-semibold text-[#858585]">Khách hàng</Text>
-                            <Text className="mt-0.5 text-[22px] font-bold text-[#111111]">
+                            <Text className="text-[15px] font-jakarta-semibold text-[#858585]">Khách hàng</Text>
+                            <Text className="mt-0.5 text-[22px] font-jakarta-bold text-[#111111]">
                                 {activeOrder.customerId?.fullName ?? "Khách hàng"}
                             </Text>
-                            <Text className="mt-1 text-[15px] font-semibold text-[#555555]">
+                            <Text className="mt-1 text-[15px] font-jakarta-bold text-[#16835d]">
+                                {mechanicStatusText}
+                            </Text>
+                            <Text className="mt-1 text-[15px] font-jakarta-semibold text-[#555555]">
                                 Biển số: {details.plate || "Chưa cung cấp"}
                             </Text>
                         </View>
                     }>
                     {orderError ? (
-                        <Text accessibilityRole="alert" className="mb-3 text-sm text-[#b42318]">{orderError}</Text>
+                        <Text accessibilityRole="alert" className="mb-3 text-sm text-[#b42318] font-jakarta">{orderError}</Text>
                     ) : null}
 
                     {trackingError ? (
-                        <Text accessibilityRole="alert" className="mb-3 text-sm text-[#b42318]">{trackingError}</Text>
+                        <Text accessibilityRole="alert" className="mb-3 text-sm text-[#b42318] font-jakarta">{trackingError}</Text>
                     ) : null}
 
                     <InfoSection
@@ -667,24 +681,24 @@ const MechanicHome = () => {
 
                     <View className="mx-[-22px] mb-3 h-[7px] bg-[#e7e7e7]" />
 
+                    {/* Gọi điện / nhắn tin cho khách */}
                     {activeOrder.customerId ? (
                         <View className="mb-3">
                             <View className="mt-3 flex-row justify-center gap-12">
                                 <Pressable
                                     accessibilityRole="button"
-                                    accessibilityLabel="Gọi kỹ thuật viên"
+                                    accessibilityLabel="Gọi khách hàng"
                                     onPress={() => {
                                         if (activeOrder.customerId?.phone) {
                                             void Linking.openURL(`tel:${activeOrder.customerId.phone}`);
                                         }
                                     }}
                                     disabled={!activeOrder.customerId.phone}
-                                    className="items-center"
-                                >
+                                    className="items-center">
                                     <View className="h-12 w-12 items-center justify-center rounded-full bg-[#eeeeee]">
                                         <Image source={icons.call} className="h-7 w-7" resizeMode="contain" />
                                     </View>
-                                    <Text className="mt-1 text-[16px] font-bold text-[#111111]">Gọi khách hàng</Text>
+                                    <Text className="mt-1 text-[16px] font-jakarta-bold text-[#111111]">Gọi khách hàng</Text>
                                 </Pressable>
                                 <Pressable
                                     accessibilityRole="button"
@@ -699,7 +713,7 @@ const MechanicHome = () => {
                                     <View className="h-12 w-12 items-center justify-center rounded-full bg-[#eeeeee]">
                                         <Image source={icons.message} className="h-7 w-7" />
                                     </View>
-                                    <Text className="mt-1 text-[16px] font-bold text-[#111111]">Nhắn tin</Text>
+                                    <Text className="mt-1 text-[16px] font-jakarta-bold text-[#111111]">Nhắn tin</Text>
                                 </Pressable>
                             </View>
                             <View className="mx-[-22px] mt-3 h-[7px] bg-[#e7e7e7]" />
@@ -720,78 +734,35 @@ const MechanicHome = () => {
                             { label: "Mô tả", value: details.description || "Không có" },
                         ]} />
                     <View className="mx-[-22px] mt-3 h-[7px] bg-[#e7e7e7]" />
-                    <View>
-                        <InfoSection
-                            title="Thanh toán"
-                            rows={[
-                                {
-                                    label: "Phương thức",
-                                    value: activeOrder.paymentMethod === "cash"
-                                        ? "Tiền mặt"
-                                        : activeOrder.paymentMethod === "momo"
-                                            ? "MoMo"
-                                            : activeOrder.paymentMethod === "vnpay"
-                                                ? "VNPay"
-                                                : activeOrder.paymentMethod,
-                                },
-                                {
-                                    label: "Giá ước tính",
-                                    value: `${activeOrder.estimatedPrice.toLocaleString("vi-VN")}đ`,
-                                },
-                            ]}
-                        />
-                        {activeOrder.additionalParts?.length ? (
-                            <View className="rounded-xl">
-                                <Text className="mb-2 text-base font-bold text-[#111111]">Chi phí phát sinh</Text>
-                                {activeOrder.additionalParts.map((part, index) => (
-                                    <View
-                                        key={`${part.name}-${index}`}
-                                        className="flex-row items-center justify-between border-b border-[#e1e6eb] py-2"
-                                    >
-                                        <View className="flex-1 pr-3">
-                                            <Text className="text-[15px] font-semibold text-[#111111]">{part.name}</Text>
-                                            <Text className="mt-0.5 text-[13px] text-[#666666]">
-                                                {part.quantity} x {part.unitPrice.toLocaleString("vi-VN")}đ
-                                            </Text>
-                                        </View>
-                                        <Text className="text-[15px] font-bold text-[#24527a]">
-                                            {(part.quantity * part.unitPrice).toLocaleString("vi-VN")}đ
-                                        </Text>
-                                    </View>
-                                ))}
-                            </View>
-                        ) : null}
-                        <View className="mt-2 flex-row items-center justify-between pt-2">
-                            <Text className="text-[15px] font-bold text-[#111111]">Tổng tiền</Text>
-                            <Text className="text-base font-bold text-[#16835d]">
-                                {currentTotalPrice.toLocaleString("vi-VN")}đ
-                            </Text>
-                        </View>
+
+                    {/* Thanh toán */}
+                    <View className="mt-3">
+                        <PaymentSummary order={activeOrder} />
                     </View>
-                    <Text className="mb-2 text-base font-bold text-[#16835d]">{mechanicStatusText}</Text>
+
+                    {/* Nút thao tác theo trạng thái đơn */}
                     {activeOrder.status === "ACCEPTED" ? (
                         <Pressable
                             accessibilityRole="button"
                             disabled={isUpdatingOrder}
                             onPress={() => void markInspecting()}
-                            className="mt-2 items-center justify-center rounded-xl bg-[#80b5f8] py-4"
-                        >
-                            <Text className="text-base font-bold text-[#111111]">Bắt đầu kiểm tra</Text>
+                            className="mt-2 items-center justify-center rounded-xl bg-[#80b5f8] py-4">
+                            <Text className="text-base font-jakarta-bold text-[#111111]">Bắt đầu kiểm tra</Text>
                         </Pressable>
                     ) : null}
                     {activeOrder.status === "INSPECTING" ? (
                         <View className="mt-3 rounded-xl bg-[#f4f7fb] p-3.5">
-                            <Text className="mb-2 text-base font-bold text-[#111111]">Chi phí phát sinh</Text>
-                            <Text className="mb-2.5 text-[14px] text-[#555555]">Chọn phụ tùng cần thay</Text>
+                            <Text className="mb-2 text-base font-jakarta-bold text-[#111111]">Chi phí phát sinh</Text>
+                            <Text className="mb-2.5 text-[14px] text-[#555555] font-jakarta">Chọn phụ tùng cần thay</Text>
                             <View className="mb-2.5 flex-row items-start gap-2">
                                 {isLoadingServices ? (
                                     <ActivityIndicator className="flex-1" color="#16835d" />
                                 ) : servicesError ? (
-                                    <Text accessibilityRole="alert" className="flex-1 text-[14px] text-[#b42318]">
+                                    <Text accessibilityRole="alert" className="flex-1 text-[14px] text-[#b42318] font-jakarta">
                                         {servicesError}
                                     </Text>
                                 ) : availableServices.length === 0 ? (
-                                    <Text className="flex-1 text-[14px] text-[#555555]">
+                                    <Text className="flex-1 text-[14px] text-[#555555] font-jakarta">
                                         Chưa có dịch vụ phù hợp với loại xe này.
                                     </Text>
                                 ) : (
@@ -800,15 +771,18 @@ const MechanicHome = () => {
                                             accessibilityRole="button"
                                             accessibilityLabel="Phụ tùng cần thay"
                                             onPress={() => setOpenDropdown((isOpen) => !isOpen)}
-                                            className="min-h-[46px] flex-row items-center justify-between rounded-lg border border-[#d0d5dd] bg-white px-3"
-                                        >
+                                            className="min-h-[46px] flex-row items-center justify-between rounded-lg border border-[#d0d5dd] bg-white px-3">
                                             <Text
                                                 numberOfLines={1}
-                                                className={`flex-1 text-[15px] ${selectedPartId ? "text-[#111111]" : "text-[#929292]"}`}
-                                            >
+                                                className={`flex-1 text-[15px] font-jakarta ${selectedPartId ? "text-[#111111]" : "text-[#929292]"}`}>
                                                 {availableServices.find((service) => service._id === selectedPartId)?.name || "Chọn phụ tùng"}
                                             </Text>
-                                            <Text className="ml-2 text-[20px] text-black">{openDropdown ? "⌃" : "⌄"}</Text>
+
+                                            <Image
+                                                source={openDropdown ? icons.up : icons.down}
+                                                className="ml-2 h-5 w-5"
+                                                tintColor="#111111"
+                                                resizeMode="contain" />
                                         </TouchableOpacity>
                                         {openDropdown ? (
                                             <View className="mt-1 rounded-lg border border-[#d0d5dd] bg-white">
@@ -822,9 +796,8 @@ const MechanicHome = () => {
                                                             setPartUnitPrice(String(service.price));
                                                             setOpenDropdown(false);
                                                         }}
-                                                        className="border-b border-[#edf0f2] px-3 py-3 last:border-b-0"
-                                                    >
-                                                        <Text className="text-[15px] text-[#111111]">
+                                                        className="border-b border-[#edf0f2] px-3 py-3 last:border-b-0">
+                                                        <Text className="text-[15px] text-[#111111] font-jakarta">
                                                             {service.name} — {service.price.toLocaleString("vi-VN")}đ
                                                         </Text>
                                                     </TouchableOpacity>
@@ -839,29 +812,29 @@ const MechanicHome = () => {
                                     onChangeText={setPartQuantity}
                                     keyboardType="number-pad"
                                     placeholder="Số lượng"
-                                    className="min-h-[46px] w-[72px] rounded-lg border border-[#d0d5dd] bg-white px-3 text-center text-[#111111]" />
+                                    className="min-h-[46px] w-[72px] rounded-lg border border-[#d0d5dd] bg-white px-3 text-center text-[#111111] font-jakarta" />
                             </View>
                             <Pressable
                                 accessibilityRole="button"
                                 disabled={isUpdatingOrder}
                                 onPress={() => void proposeParts()}
                                 className="min-h-[46px] items-center justify-center rounded-[10px] border border-[#80b5f8] bg-white px-3">
-                                <Text className="text-[15px] font-bold text-[#24527a]">Gửi đề xuất phụ tùng</Text>
+                                <Text className="text-[15px] font-jakarta-bold text-[#24527a]">Gửi đề xuất phụ tùng</Text>
                             </Pressable>
                             <Pressable
                                 accessibilityRole="button"
                                 disabled={isUpdatingOrder}
                                 onPress={() => void startRepair()}
                                 className="mt-2 items-center justify-center rounded-xl bg-[#80b5f8] py-4">
-                                <Text className="text-base font-bold text-[#111111]">Tiến hành sửa chữa</Text>
+                                <Text className="text-base font-jakarta-bold text-[#111111]">Tiến hành sửa chữa</Text>
                             </Pressable>
                         </View>
                     ) : null}
                     {activeOrder.status === "AWAITING_PARTS_APPROVAL" ? (
                         <View className="mt-3 rounded-xl bg-[#f4f7fb] p-3.5">
-                            <Text className="mb-2 text-base font-bold text-[#111111]">Đang chờ khách xác nhận phụ tùng</Text>
+                            <Text className="mb-2 text-base font-jakarta-bold text-[#111111]">Đang chờ khách xác nhận phụ tùng</Text>
                             {activeOrder.partsProposal ? (
-                                <Text className="mb-3 text-[15px] text-[#555555]">
+                                <Text className="mb-3 text-[15px] text-[#555555] font-jakarta">
                                     {activeOrder.partsProposal.name} x {activeOrder.partsProposal.quantity} —{" "}
                                     {(activeOrder.partsProposal.unitPrice * activeOrder.partsProposal.quantity).toLocaleString("vi-VN")}đ
                                 </Text>
@@ -873,9 +846,8 @@ const MechanicHome = () => {
                             accessibilityRole="button"
                             disabled={isUpdatingOrder}
                             onPress={() => void completeOrder()}
-                            className="mt-2 items-center justify-center rounded-xl bg-[#80b5f8] py-4"
-                        >
-                            <Text className="text-base font-bold text-[#111111]">Hoàn thành đơn</Text>
+                            className="mt-2 items-center justify-center rounded-xl bg-[#80b5f8] py-4">
+                            <Text className="text-base font-jakarta-bold text-[#111111]">Hoàn thành đơn</Text>
                         </Pressable>
                     ) : null}
                 </DraggableOrderSheet>
@@ -883,10 +855,19 @@ const MechanicHome = () => {
         );
     }
 
+    // ===== CHẾ ĐỘ A: CHỜ ĐƠN =====
     return (
         <View className="flex-1 bg-[#e8e5dc]">
             <View className="absolute inset-0">
-                <LeafletMap location={pickupLocation} />
+                <LeafletMap
+                    location={pickupLocation}
+                    onPickLocation={({ latitude, longitude }) => {
+                        try {
+                            setPickupLocationFromMapCoordinates(latitude, longitude);
+                        } catch {
+                            // The hook exposes the validation message through locationError.
+                        }
+                    }} />
             </View>
 
             <View className="absolute top-0 left-0 right-0 z-10 flex-col gap-2 p-4 pt-12">
@@ -907,7 +888,7 @@ const MechanicHome = () => {
                                 placeholderTextColor="#858585"
                                 returnKeyType="search"
                                 value={pickupAddress}
-                                className="flex-1 p-0 text-sm font-semibold text-[#333333]" />
+                                className="h-full flex-1 p-0 text-[14px] font-jakarta-semibold text-[#333333]" />
                             {/* Nút xóa nhanh nội dung địa chỉ, đặt ngay cạnh ô nhập. */}
                             {pickupAddress.length > 0 && !isSearchingLocation ? (
                                 <Pressable
@@ -915,7 +896,7 @@ const MechanicHome = () => {
                                     accessibilityLabel="Xóa địa chỉ"
                                     onPress={() => handlePickupAddressChange("")}
                                     className="ml-2 h-8 w-8 items-center justify-center rounded-full bg-[#f2f2f2]">
-                                    <Text className="text-lg text-[#666666]">x</Text>
+                                    <Image source={icons.close} className="h-4 w-4" resizeMode="contain" />
                                 </Pressable>
                             ) : null}
                         </View>
@@ -931,7 +912,7 @@ const MechanicHome = () => {
                         {isSearchingLocation ? (
                             <ActivityIndicator color="#4fa185" />
                         ) : (
-                            <Text className="text-sm font-bold text-[#16835d]">Tìm</Text>
+                            <Text className="text-sm font-jakarta-bold text-[#16835d]">Tìm</Text>
                         )}
                     </Pressable>
                 </View>
@@ -945,9 +926,8 @@ const MechanicHome = () => {
                                 accessibilityRole="button"
                                 accessibilityLabel={`Chọn địa chỉ ${suggestion.displayName}`}
                                 onPress={() => selectAddressSuggestion(suggestion)}
-                                className="border-b border-[#eeeeee] px-3 py-2.5"
-                            >
-                                <Text numberOfLines={2} className="text-[13px] text-[#333333]">
+                                className="border-b border-[#eeeeee] px-3 py-2.5">
+                                <Text numberOfLines={2} className="text-[13px] text-[#333333] font-jakarta">
                                     {suggestion.displayName}
                                 </Text>
                             </Pressable>
@@ -956,7 +936,7 @@ const MechanicHome = () => {
                 ) : null}
 
                 {locationError ? (
-                    <Text accessibilityRole="alert" className="rounded-[10px] bg-white px-3 py-2 text-[13px] text-[#b42318] shadow-md">
+                    <Text accessibilityRole="alert" className="rounded-[10px] bg-white px-3 py-2 text-[13px] text-[#b42318] shadow-md font-jakarta">
                         {locationError}
                     </Text>
                 ) : null}
@@ -972,18 +952,17 @@ const MechanicHome = () => {
                     <Image
                         source={icons.targetLocation}
                         className="h-7 w-7"
-                        resizeMode="contain"
-                    />
+                        resizeMode="contain" />
                 </Pressable>
 
                 {/* Các thông báo lỗi (nếu có) */}
                 {orderError ? (
-                    <Text accessibilityRole="alert" className="mb-3 text-sm text-[#b42318]">
+                    <Text accessibilityRole="alert" className="mb-3 text-sm text-[#b42318] font-jakarta">
                         {orderError}
                     </Text>
                 ) : null}
                 {locationHeartbeatError ? (
-                    <Text accessibilityRole="alert" className="mb-3 text-sm text-[#b42318]">
+                    <Text accessibilityRole="alert" className="mb-3 text-sm text-[#b42318] font-jakarta">
                         {locationHeartbeatError}
                     </Text>
                 ) : null}
@@ -999,9 +978,8 @@ const MechanicHome = () => {
                     <View className="flex-row items-center">
                         <View
                             className={`mr-3 h-[13px] w-[13px] rounded-full ${isAcceptingOrders ? "bg-[#00d94b]" : "bg-[#ff2020]"
-                                }`}
-                        />
-                        <Text className="text-base font-bold text-[#111111]">
+                                }`} />
+                        <Text className="text-base font-jakarta-bold text-[#111111]">
                             {isAcceptingOrders
                                 ? "Đang bật nhận đơn"
                                 : "Đang tắt nhận đơn"}

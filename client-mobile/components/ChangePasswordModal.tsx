@@ -1,10 +1,9 @@
+import KeyboardScrollView from "./KeyboardScrollView";
 import { useState } from "react";
 import {
     KeyboardAvoidingView,
     Modal,
-    Platform,
     Pressable,
-    ScrollView,
     Text,
     TextInput,
     View,
@@ -13,12 +12,14 @@ import { apiRequest } from "../utils/api";
 import { showAlert } from "../utils/notify";
 
 const ChangePasswordModal = () => {
+    //Các trạng thái 
     const [isVisible, setIsVisible] = useState(false);
     const [currentPassword, setCurrentPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    // Đóng hộp thoại và xóa dữ liệu đã nhập
     const closeModal = () => {
         if (isSubmitting) return;
         setIsVisible(false);
@@ -27,6 +28,7 @@ const ChangePasswordModal = () => {
         setConfirmPassword("");
     };
 
+    //Kiểm tra và gửi 
     const handleChangePassword = async () => {
         if (!currentPassword || !newPassword || !confirmPassword) {
             showAlert("Thiếu thông tin", "Vui lòng nhập đầy đủ cả ba mật khẩu.");
@@ -66,34 +68,34 @@ const ChangePasswordModal = () => {
         }
     };
 
+    // Giao diện
     return (
         <>
+            {/* Nút mở hộp thoại */}
             <Pressable
                 accessibilityRole="button"
                 onPress={() => setIsVisible(true)}
-                className="self-end py-1"
-            >
-                <Text className="text-m font-semibold text-[#1677a8]">Đổi mật khẩu</Text>
+                className="self-end py-1">
+                <Text className="text-base font-jakarta-semibold text-[#1677a8]">Đổi mật khẩu</Text>
             </Pressable>
 
             <Modal
                 visible={isVisible}
                 transparent
                 animationType="fade"
-                onRequestClose={closeModal}
-            >
+                onRequestClose={closeModal}>
                 <KeyboardAvoidingView
-                    behavior={Platform.OS === "ios" ? "padding" : undefined}
-                    className="flex-1 justify-center bg-black/40 px-5 py-8"
-                >
+                    behavior="padding"
+                    className="flex-1 justify-center bg-black/40 px-5 py-8">
                     <View className="w-full rounded-2xl bg-white p-5">
-                        <Text className="mb-4 text-center text-xl font-bold text-black">
+                        <Text className="mb-4 text-center text-xl font-jakarta-bold text-black">
                             Đổi mật khẩu
                         </Text>
-                        <ScrollView
+                        {/* 3 ô nhập mật khẩu */}
+                        <KeyboardScrollView fit
                             keyboardShouldPersistTaps="handled"
-                            showsVerticalScrollIndicator={false}
-                        >
+                            showsVerticalScrollIndicator={false}>
+
                             <TextInput
                                 accessibilityLabel="Mật khẩu hiện tại"
                                 placeholder="Mật khẩu hiện tại"
@@ -103,8 +105,8 @@ const ChangePasswordModal = () => {
                                 secureTextEntry
                                 autoCapitalize="none"
                                 autoCorrect={false}
-                                className="mb-3 h-12 rounded-xl border border-neutral-200 px-4 text-base text-black"
-                            />
+                                className="mb-3 h-12 rounded-xl border border-neutral-200 px-4 text-base text-black font-jakarta" />
+
                             <TextInput
                                 accessibilityLabel="Mật khẩu mới"
                                 placeholder="Mật khẩu mới (ít nhất 6 ký tự)"
@@ -114,7 +116,7 @@ const ChangePasswordModal = () => {
                                 secureTextEntry
                                 autoCapitalize="none"
                                 autoCorrect={false}
-                                className="mb-3 h-12 rounded-xl border border-neutral-200 px-4 text-base text-black"
+                                className="mb-3 h-12 rounded-xl border border-neutral-200 px-4 text-base text-black font-jakarta"
                             />
                             <TextInput
                                 accessibilityLabel="Xác nhận mật khẩu mới"
@@ -125,10 +127,11 @@ const ChangePasswordModal = () => {
                                 secureTextEntry
                                 autoCapitalize="none"
                                 autoCorrect={false}
-                                className="h-12 rounded-xl border border-neutral-200 px-4 text-base text-black"
+                                className="h-12 rounded-xl border border-neutral-200 px-4 text-base text-black font-jakarta"
                             />
-                        </ScrollView>
+                        </KeyboardScrollView>
 
+                        {/* Nút Hủy và Xác nhận */}
                         <View className="mt-5 flex-row justify-end gap-3">
                             <Pressable
                                 accessibilityRole="button"
@@ -136,7 +139,7 @@ const ChangePasswordModal = () => {
                                 onPress={closeModal}
                                 className="items-center justify-center rounded-lg bg-neutral-100 px-4 py-3"
                             >
-                                <Text className="text-black">Hủy</Text>
+                                <Text className="text-black font-jakarta-medium">Hủy</Text>
                             </Pressable>
                             <Pressable
                                 accessibilityRole="button"
@@ -145,7 +148,7 @@ const ChangePasswordModal = () => {
                                 className={`items-center justify-center rounded-lg bg-[#a9e1ff] px-4 py-3 ${isSubmitting ? "opacity-50" : ""
                                     }`}
                             >
-                                <Text className="font-semibold text-black">
+                                <Text className="font-jakarta-semibold text-black">
                                     {isSubmitting ? "Đang lưu..." : "Xác nhận"}
                                 </Text>
                             </Pressable>

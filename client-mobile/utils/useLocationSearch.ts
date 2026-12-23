@@ -25,6 +25,65 @@ export type AddressSuggestion = {
     longitude: number;
 };
 
+// Số nhà ở đầu chuỗi: "12", "12A", "135/17/4", "số 5"
+const HOUSE_NUMBER = /^\s*(?:số\s*)?(\d+[\p{L}]?(?:[/-][\p{L}\p{N}]+)*)[\s,]+/iu;
+
+const getFallbackSearchQuery = (query: string) =>
+    HOUSE_NUMBER.test(query) ? query.replace(HOUSE_NUMBER, "").trim() : "";
+
+// Bản đồ không có số nhà đã gõ thì ghép số nhà vào trước địa chỉ tìm được
+const withHouseNumber = (query: string, found: string) => {
+    const house = query.match(HOUSE_NUMBER)?.[1];
+    const hasHouse = !house || found.split(/[\s,]+/).includes(house);
+    return hasHouse ? found : `${house} ${found}`;
+};
+
+const NOMINATIM = "https://nominatim.openstreetmap.org";
+const HEADERS = { "Accept-Language": "vi", "User-Agent": "VehicleServiceMobile/1.0" };
+
+// Tìm theo chữ: thử nguyên câu, không có thì bỏ số nhà và tìm theo tên đường
+const searchAddress = async (query: string): Promise<AddressSuggestion[]> => {
+    for (const q of [query, getFallbackSearchQuery(query)].filter(Boolean)) {
+        const response = await fetch(
+            `${NOMINATIM}/search?format=jsonv2&limit=5&countrycodes=vn&bounded=1` +
+            `&viewbox=${NOMINATIM_HO_CHI_MINH_VIEWBOX}&q=${encodeURIComponent(q)}`,
+            { headers: HEADERS },
+        );
+        if (!response.ok) throw new Error("Search failed");
+        const results: NominatimResult[] = await response.json();
+        const found = results
+            .map((r) => ({
+                placeId: r.place_id,
+                displayName: withHouseNumber(query, r.display_name),
+                latitude: Number(r.lat),
+                longitude: Number(r.lon),
+            }))
+            .filter((r) => isWithinHoChiMinhBounds(r.latitude, r.longitude));
+        if (found.length) return found;
+    }
+    return [];
+};
+
+// Tọa độ → địa chỉ. Dùng Nominatim, lỗi thì dùng bộ tra địa chỉ của điện thoại
+const reverseAddress = async (latitude: number, longitude: number): Promise<string> => {
+    try {
+        const response = await fetch(
+            `${NOMINATIM}/reverse?format=jsonv2&zoom=18&lat=${latitude}&lon=${longitude}`,
+            { headers: HEADERS },
+        );
+        const data = await response.json();
+        if (data?.display_name) return data.display_name;
+    } catch {
+        // thử cách dưới
+    }
+    const [place] = await Location.reverseGeocodeAsync({ latitude, longitude });
+    const street = [place?.streetNumber, place?.street].filter(Boolean).join(" ");
+    const parts = [street || place?.name, place?.district, place?.subregion, place?.city, place?.region];
+    const address = [...new Set(parts.filter(Boolean))].join(", ");
+    if (!address) throw new Error("No address");
+    return address;
+};
+
 export const useLocationSearch = () => {
     const [pickupAddress, setPickupAddress] = useState("");
     const [pickupLocation, setPickupLocation] = useState<PickupLocation | null>(null);
@@ -32,172 +91,119 @@ export const useLocationSearch = () => {
     const [isSearchingLocation, setIsSearchingLocation] = useState(false);
     const [addressSuggestions, setAddressSuggestions] = useState<AddressSuggestion[]>([]);
     const lastSearchAt = useRef(0);
+    const suppressAddressSuggestions = useRef(false);
+
+    const requestId = useRef(0); // chỉ nhận kết quả của thao tác mới nhất
 
     const handlePickupAddressChange = (value: string) => {
+        requestId.current += 1;
+        suppressAddressSuggestions.current = false;
         setPickupAddress(value);
         setPickupLocation(null);
         setLocationError("");
         setAddressSuggestions([]);
     };
 
-    // Gợi ý giống ô tìm kiếm Google Maps: chờ người dùng nhập xong một đoạn
-    // rồi truy vấn OpenStreetMap/Nominatim, lấy tối đa 5 địa chỉ trong TP.HCM.
+    // Gợi ý khi đang gõ (chờ 600ms sau phím cuối)
     useEffect(() => {
         const query = pickupAddress.trim();
-        if (query.length < 3) {
-            return;
-        }
+        if (query.length < 3 || suppressAddressSuggestions.current) return;
 
+        let isStale = false;
         const timer = setTimeout(() => {
-            void (async () => {
-                try {
-                    const url =
-                        `https://nominatim.openstreetmap.org/search?format=jsonv2` +
-                        `&limit=5&countrycodes=vn&bounded=1` +
-                        `&viewbox=${NOMINATIM_HO_CHI_MINH_VIEWBOX}` +
-                        `&accept-language=vi&q=${encodeURIComponent(query)}`;
-                    const response = await fetch(url, {
-                        headers: {
-                            Accept: "application/json",
-                            "Accept-Language": "vi",
-                            "User-Agent": "VehicleServiceMobile/1.0",
-                        },
-                    });
-                    if (!response.ok) return;
-
-                    const results: NominatimResult[] = await response.json();
-                    const suggestions = results
-                        .map((result) => ({
-                            placeId: result.place_id,
-                            displayName: result.display_name,
-                            latitude: Number(result.lat),
-                            longitude: Number(result.lon),
-                        }))
-                        .filter((item) =>
-                            Number.isFinite(item.latitude)
-                            && Number.isFinite(item.longitude)
-                            && isWithinHoChiMinhBounds(item.latitude, item.longitude)
-                        );
-                    setAddressSuggestions(suggestions);
-                } catch {
-                    setAddressSuggestions([]);
-                }
-            })();
-        }, 400);
-
-        return () => clearTimeout(timer);
+            searchAddress(query)
+                .catch(() => [])
+                .then((found) => {
+                    if (!isStale && !suppressAddressSuggestions.current) setAddressSuggestions(found);
+                });
+        }, 600);
+        return () => {
+            isStale = true;
+            clearTimeout(timer);
+        };
     }, [pickupAddress]);
 
-    // Khi chọn bằng GPS: đổi tọa độ thành địa chỉ gần nhất để hiển thị trong ô nhập.
-    const setPickupLocationFromCoordinates = async (latitude: number, longitude: number) => {
-        if (!isWithinHoChiMinhBounds(latitude, longitude)) {
-            setPickupLocation(null);
-            setLocationError("Chỉ hỗ trợ vị trí trong khu vực TP.HCM.");
-            throw new Error("Vị trí hiện tại nằm ngoài khu vực TP.HCM.");
-        }
-
-        let address: string;
-        try {
-            const [place] = await Location.reverseGeocodeAsync({ latitude, longitude });
-            const street = [place?.streetNumber, place?.street].filter(Boolean).join(" ");
-            const addressParts = [
-                place?.name,
-                street,
-                place?.district,
-                place?.subregion,
-                place?.city,
-                place?.region,
-            ].filter((part): part is string => Boolean(part?.trim()));
-            address = [...new Set(addressParts)].join(", ");
-            if (!address) throw new Error("No nearby address returned");
-        } catch {
-            setPickupLocation(null);
-            setLocationError("Không lấy được địa chỉ gần vị trí GPS. Vui lòng thử lại.");
-            throw new Error("Không lấy được địa chỉ gần vị trí GPS. Vui lòng thử lại.");
-        }
-
-        setPickupAddress(address);
-        setPickupLocation({ latitude, longitude, address });
+    // Chốt một điểm: điền ô địa chỉ, đặt ghim, đóng gợi ý
+    const applyLocation = (location: PickupLocation) => {
+        suppressAddressSuggestions.current = true;
+        setAddressSuggestions([]);
+        setPickupAddress(location.address);
+        setPickupLocation(location);
         setLocationError("");
     };
 
+    // Nút GPS
+    const setPickupLocationFromCoordinates = async (latitude: number, longitude: number) => {
+        if (!isWithinHoChiMinhBounds(latitude, longitude)) {
+            throw new Error("Vị trí hiện tại nằm ngoài khu vực TP.HCM.");
+        }
+        const id = ++requestId.current;
+        const address = await reverseAddress(latitude, longitude).catch(() => {
+            throw new Error("Không lấy được địa chỉ gần vị trí GPS. Vui lòng thử lại.");
+        });
+        if (id === requestId.current) applyLocation({ latitude, longitude, address });
+    };
+
+    // Chạm bản đồ hoặc kéo ghim
+    const setPickupLocationFromMapCoordinates = async (latitude: number, longitude: number) => {
+        if (!isWithinHoChiMinhBounds(latitude, longitude)) {
+            setLocationError("Chỉ hỗ trợ vị trí trong khu vực TP.HCM.");
+            return;
+        }
+        // Chỉ chỉnh ghim vài chục mét quanh địa chỉ có số nhà → giữ nguyên địa chỉ đó
+        const old = pickupLocation;
+        if (old && HOUSE_NUMBER.test(old.address)
+            && Math.abs(old.latitude - latitude) < 0.001 && Math.abs(old.longitude - longitude) < 0.001) {
+            requestId.current += 1;
+            applyLocation({ latitude, longitude, address: old.address });
+            return;
+        }
+        const id = ++requestId.current;
+        try {
+            const address = await reverseAddress(latitude, longitude);
+            if (id === requestId.current) applyLocation({ latitude, longitude, address });
+        } catch {
+            if (id === requestId.current) setLocationError("Không lấy được địa chỉ tại điểm này.");
+        }
+    };
+
+    // Nút Tìm / phím Enter
     const searchPickupLocation = async () => {
         const query = pickupAddress.trim();
         if (!query) {
             setLocationError("Nhập địa chỉ hoặc tên địa điểm trước khi tìm.");
             return;
         }
-        if (Date.now() - lastSearchAt.current < 1000) {
-            setLocationError("Vui lòng chờ một giây rồi thử tìm lại.");
-            return;
-        }
-
+        if (Date.now() - lastSearchAt.current < 1000) return;
         lastSearchAt.current = Date.now();
+
+        const id = ++requestId.current;
+        suppressAddressSuggestions.current = true;
+        setAddressSuggestions([]);
         setIsSearchingLocation(true);
         setLocationError("");
-
         try {
-            const url =
-                `https://nominatim.openstreetmap.org/search?format=jsonv2` +
-                `&limit=5&countrycodes=vn&bounded=1` +
-                `&viewbox=${NOMINATIM_HO_CHI_MINH_VIEWBOX}` +
-                `&accept-language=vi&q=${encodeURIComponent(query)}`;
-            const response = await fetch(url, {
-                headers: {
-                    Accept: "application/json",
-                    "Accept-Language": "vi",
-                    "User-Agent": "VehicleServiceMobile/1.0",
-                },
-            });
-
-            if (!response.ok) {
-                throw new Error(`Geocoding request failed: ${response.status}`);
-            }
-
-            const results: NominatimResult[] = await response.json();
-            const suggestions = results
-                .map((result) => ({
-                    placeId: result.place_id,
-                    displayName: result.display_name,
-                    latitude: Number(result.lat),
-                    longitude: Number(result.lon),
-                }))
-                .filter((item) =>
-                    Number.isFinite(item.latitude)
-                    && Number.isFinite(item.longitude)
-                    && isWithinHoChiMinhBounds(item.latitude, item.longitude)
-                );
-
-            setAddressSuggestions(suggestions);
-            const result = suggestions[0];
+            const [result] = await searchAddress(query);
+            if (id !== requestId.current) return;
             if (!result) {
-                setPickupLocation(null);
-                setLocationError("Không tìm thấy địa chỉ. Hãy thử nhập tên đường hoặc quận.");
+                setLocationError("Không tìm thấy. Thử thêm tên đường, quận hoặc chạm vào bản đồ.");
                 return;
             }
-
-            // Giữ nguyên nội dung người dùng đã nhập trên ô địa chỉ.
-            // Chỉ dùng kết quả tìm kiếm để đặt ghim và tọa độ trên bản đồ.
-            setPickupAddress(query);
-            setPickupLocation({ latitude: result.latitude, longitude: result.longitude, address: query });
+            applyLocation({ latitude: result.latitude, longitude: result.longitude, address: result.displayName });
         } catch {
-            setPickupLocation(null);
-            setLocationError("Không thể tìm địa chỉ lúc này. Kiểm tra mạng rồi thử lại.");
+            if (id === requestId.current) setLocationError("Không thể tìm địa chỉ lúc này. Kiểm tra mạng rồi thử lại.");
         } finally {
             setIsSearchingLocation(false);
         }
     };
 
-    // Khi người dùng chọn một gợi ý, dùng địa chỉ đầy đủ và tọa độ của mục đó.
     const selectAddressSuggestion = (suggestion: AddressSuggestion) => {
-        setPickupAddress(suggestion.displayName);
-        setPickupLocation({
+        requestId.current += 1;
+        applyLocation({
             latitude: suggestion.latitude,
             longitude: suggestion.longitude,
             address: suggestion.displayName,
         });
-        setAddressSuggestions([]);
-        setLocationError("");
     };
 
     return {
@@ -208,6 +214,7 @@ export const useLocationSearch = () => {
         addressSuggestions,
         handlePickupAddressChange,
         setPickupLocationFromCoordinates,
+        setPickupLocationFromMapCoordinates,
         searchPickupLocation,
         selectAddressSuggestion,
     };
