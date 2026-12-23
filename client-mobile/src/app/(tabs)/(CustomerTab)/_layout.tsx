@@ -1,4 +1,4 @@
-import { Stack, Tabs } from "expo-router";
+import { Stack } from "expo-router";
 
 const TabLayout = () => (
     <Stack
@@ -12,27 +12,23 @@ const TabLayout = () => (
             name="history"
             options={{
                 title: "Lịch sử",
-            }}
-        />
+            }}/>
         <Stack.Screen
             name="account"
             options={{
                 title: "Tài khoản",
-            }}
-        />
+            }}/>
 
         <Stack.Screen
             name="book"
             options={{
                 title: "Đơn đặt",
-            }}
-        />
+            }}/>
         <Stack.Screen
             name="bill"
             options={{
                 title: "Hóa đơn",
-            }}
-        />
+            }}/>
     </Stack>
 );
 

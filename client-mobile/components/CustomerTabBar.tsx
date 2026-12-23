@@ -38,8 +38,7 @@ const CustomerTabBar = ({ activeTab }: CustomerTabBarProps) => {
     return (
         <View
             className="min-h-16 flex-row items-center border-t border-[#D9D9D9] bg-white"
-            style={{ paddingBottom: insets.bottom }}
-        >
+            style={{ paddingBottom: insets.bottom }}>
             {tabs.map((tab) => {
                 const isActive = activeTab === tab.name;
 
@@ -52,20 +51,16 @@ const CustomerTabBar = ({ activeTab }: CustomerTabBarProps) => {
                         onPress={() => {
                             if (!isActive) router.replace(tab.href);
                         }}
-                        className="h-16 flex-1 items-center justify-center gap-[3px]"
-                    >
+                        className="h-16 flex-1 items-center justify-center gap-[3px]">
                         <Image
                             source={tab.icon}
                             resizeMode="contain"
-                            className={`h-6 w-6 ${isActive ? "tint-[#4A9CCF]" : "tint-[#777777]"}`}
-                        />
+                            className={`h-6 w-6 ${isActive ? "tint-[#4A9CCF]" : "tint-[#777777]"}`} />
                         <Text
-                            className={`text-[11px] leading-[14px] ${
-                                isActive
-                                    ? "font-semibold text-[#4A9CCF]"
-                                    : "text-[#777777]"
-                            }`}
-                        >
+                            className={`text-[11px] leading-[14px] ${isActive
+                                    ? "font-jakarta-semibold text-[#4A9CCF]"
+                                    : "font-jakarta-medium text-[#777777]"
+                                }`}>
                             {tab.label}
                         </Text>
                     </Pressable>

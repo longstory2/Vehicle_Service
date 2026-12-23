@@ -11,8 +11,6 @@ const Index = () => {
       <ActivityIndicator size="large" color="#0286FF" />
       <Text style={styles.loadingText}>Đang khởi động ứng dụng...</Text>
     </View>)
-
-
   }
   if (!isSignedIn || !user) return <Redirect href="/(auth)/welcome" />;
   if (user.role === "technician") {

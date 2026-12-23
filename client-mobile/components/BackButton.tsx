@@ -18,8 +18,7 @@ const BackButton = ({
         accessibilityLabel={accessibilityLabel}
         hitSlop={8}
         onPress={onPress}
-        style={[styles.button, style]}
-    >
+        style={[styles.button, style]}>
         <Image source={icons.backarrow} style={styles.icon} resizeMode="contain" />
     </Pressable>
 );

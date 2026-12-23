@@ -42,7 +42,6 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
-  const userId = user?._id;
 
   // Mở app: nếu còn token đã lưu thì hỏi server xem token còn hiệu lực không
   useEffect(() => {
@@ -125,8 +124,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <AuthContext.Provider
-      value={{ isLoaded, isSignedIn: !!user, user, signIn, signUp, signUpTechnician, signOut, updateProfile }}
-    >
+      value={{ isLoaded, isSignedIn: !!user, user, signIn, signUp, signUpTechnician, signOut, updateProfile }}>
       {children}
     </AuthContext.Provider>
   );
