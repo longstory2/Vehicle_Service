@@ -1,9 +1,9 @@
+import KeyboardScrollView from "./KeyboardScrollView";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
     Animated,
     PanResponder,
     Pressable,
-    ScrollView,
     Text,
     View,
 } from "react-native";
@@ -106,24 +106,21 @@ const DraggableOrderSheet = ({
     return (
         <Animated.View
             className="absolute inset-x-0 bottom-0 overflow-hidden rounded-t-[28px] bg-white pb-[22px] elevation-[12]"
-            style={{ height: swipeEnabled ? sheetHeight : expanded ? expandedHeight : collapsedHeight }}
-        >
+            style={{ height: swipeEnabled ? sheetHeight : expanded ? expandedHeight : collapsedHeight }}>
             {swipeEnabled ? (
                 <View
 
                     className="items-center pt-3 pb-2.5"
-                    {...panResponder.panHandlers}
-                >
+                    {...panResponder.panHandlers}>
                     <View className="h-[5px] w-[72px] rounded-[3px] bg-[#858585]" />
                 </View>
             ) : (
                 <Pressable
                     accessibilityRole="button"
                     onPress={() => onExpandedChange(!expanded)}
-                    className="items-center pt-3 pb-2.5"
-                >
-                    <View className="h-[5px] w-[72px] rounded-[3px] bg-[#858585]" />
-                    <Text className="mt-[5px] text-[11px] text-[#858585]">
+                    className="items-center pt-3 pb-2.5">
+                    <View className="h-[5px] w-[72px] rounded-[3px] bg-[#858585] font-jakarta" />
+                    <Text className="mt-[5px] text-[11px] text-[#858585] font-jakarta">
                         {expanded ? "Ấn để thu gọn" : "Ấn để xem chi tiết"}
                     </Text>
                 </Pressable>
@@ -132,13 +129,12 @@ const DraggableOrderSheet = ({
             {compactContent}
 
             {expanded ? (
-                <ScrollView
+                <KeyboardScrollView
                     bounces={false}
                     contentContainerClassName="px-[22px] pt-[14px] pb-[22px]"
-                    showsVerticalScrollIndicator={false}
-                >
+                    showsVerticalScrollIndicator={false}>
                     {children}
-                </ScrollView>
+                </KeyboardScrollView>
             ) : null}
         </Animated.View>
     );

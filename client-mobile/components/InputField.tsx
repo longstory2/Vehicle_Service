@@ -1,9 +1,8 @@
+import { icons } from "../constants/icon";
 import {
   Image,
-  KeyboardAvoidingView,
   Text,
   TextInput,
-  TouchableWithoutFeedback,
   View,
   type ImageSourcePropType,
   type TextInputProps,
@@ -31,24 +30,23 @@ const InputField = ({
   className,
   ...props
 }: InputFieldProps) => (
-  <KeyboardAvoidingView>
-    <TouchableWithoutFeedback>
-      <View className="my-2 w-full">
-        <Text className={`text-lg mb-3 ${labelStyle}`}>
-          {label}
-        </Text>
-        <View className={`flex flex-row justify-start items-center relative bg-neutral-100 rounded-full border border-neutral-100 focus:border-primary-500  ${containerStyle}`}>
-          {icon && (
-            <Image source={icon} className={`w-6 h-6 ml-4 ${iconStyle}`} />
-          )}
-          <TextInput
-            className={`rounded-full p-4 text-[15px] flex-1 ${inputStyle} text-left`}
-            secureTextEntry={secureTextEntry}
-            {...props} />
-        </View>
-      </View>
-    </TouchableWithoutFeedback>
-  </KeyboardAvoidingView>
+  <View className="my-2 w-full">
+    {/* Nhãn */}
+    <Text className={`text-lg mb-3 font-jakarta-semibold ${labelStyle}`}>
+      {label}
+    </Text>
+
+    <View className={`flex flex-row justify-start items-center relative bg-neutral-100 rounded-full border border-neutral-100 focus:border-primary-500  ${containerStyle}`}>
+      {icon && (
+        <Image source={icon} className={`w-6 h-6 ml-4 ${iconStyle}`} />
+      )}
+      {/* Ô nhập */}
+      <TextInput
+        className={`rounded-full p-4 text-[15px] flex-1 text-left font-jakarta ${inputStyle ?? ""}`}
+        secureTextEntry={secureTextEntry}
+        {...props} />
+    </View>
+  </View>
 );
 
 export const FormInput = ({
@@ -69,7 +67,8 @@ export const FormInput = ({
   keyboardType?: "default" | "phone-pad" | "numeric";
 }) => (
   <View className="mb-3">
-    <Text className="mb-1.5 text-[16px] text-black">
+    {/* Nhãn */}
+    <Text className="mb-1.5 text-[16px] text-black font-jakarta-semibold">
       {label}{required && <Text className="text-red-500">*</Text>}
     </Text>
     <TextInput
@@ -80,8 +79,8 @@ export const FormInput = ({
       keyboardType={keyboardType}
       multiline={multiline}
       textAlignVertical={multiline ? "top" : "center"}
-      className={`w-full rounded-xl bg-[#f4f4f4] px-4 text-[16px] text-black ${multiline ? "h-28 py-3" : "h-14"}`}
-    />
+      // Ô nhập
+      className={`w-full rounded-xl bg-[#f4f4f4] px-4 text-[16px] text-black font-jakarta ${multiline ? "h-28 py-3" : "h-14"}`} />
   </View>
 );
 
@@ -104,21 +103,21 @@ export const AccountField = ({
   accessibilityLabel,
 }: AccountFieldProps) => (
   <View className="mb-2">
-    <Text className="mb-1 text-lg text-black">{label}</Text>
-    <TextInput
-      accessibilityLabel={accessibilityLabel}
-      className="h-12 rounded-xl bg-neutral-100 px-3 text-base text-black"
-      value={value}
-      onChangeText={onChangeText}
-      editable={editable}
-      keyboardType={keyboardType}
-      autoCapitalize="none"
-      maxLength={16}
-    />
+    {/* Nhãn */}
+    <Text className="mb-1 text-lg text-black font-jakarta-semibold">{label}</Text>
+    <View className={`h-12 flex-row items-center rounded-xl px-3 ${editable ? "bg-neutral-100" : "border border-neutral-200 bg-white"}`}>
+      <TextInput
+        accessibilityLabel={accessibilityLabel}
+        className={`flex-1 ${editable ? "text-black" : "text-[#777777]"}`}
+        style={{ fontFamily: "PlusJakartaSans-Regular", fontSize: 16, padding: 0 }}
+        value={value}
+        onChangeText={onChangeText}
+        editable={editable}
+        keyboardType={keyboardType}
+        autoCapitalize="none"
+        maxLength={keyboardType === "phone-pad" ? 16 : undefined} />
+      {!editable && <Image source={icons.lock} className="ml-2 h-5 w-5 opacity-40" resizeMode="contain" />}
+    </View>
   </View>
 );
-
-
-
-
 export default InputField;

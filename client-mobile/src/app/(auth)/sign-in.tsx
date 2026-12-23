@@ -1,4 +1,6 @@
-import { Text, Image, ScrollView, View } from "react-native";
+// Đăng nhập bằng email hoặc số điện thoại
+import KeyboardScrollView from "../../../components/KeyboardScrollView";
+import { Text, Image, View } from "react-native";
 import { icons } from "../../../constants/icon";
 import { images } from "../../../constants/index";
 import InputField from "../../../components/InputField";
@@ -49,11 +51,11 @@ const SignIn = () => {
   };
 
   return (
-    <ScrollView className="flex-1 bg-white">
+    <KeyboardScrollView className="flex-1 bg-white">
       <View className="flex-1 bg-white">
         <View className="relative w-full h-[250px]">
           <Image source={images.signUpCar} className="z-0 h-[250px] w-full" />
-          <Text className="absolute bottom-5 left-5 text-2xl text-black font-bold">
+          <Text className="absolute bottom-5 left-5 text-3xl text-black font-jakarta-bold">
             Đăng nhập
           </Text>
         </View>
@@ -67,29 +69,28 @@ const SignIn = () => {
             keyboardType="email-address"
             textContentType="username"
             autoCapitalize="none"
-            onChangeText={(account) => setForm({ ...form, account })}
-          />
+            onChangeText={(account) => setForm({ ...form, account })} />
 
           <InputField
-            label="mật khẩu"
+            label="Mật khẩu"
             placeholder="Nhập mật khẩu"
             icon={icons.lock}
             secureTextEntry={true}
             textContentType="password"
             value={form.password}
-            onChangeText={(password) => setForm({ ...form, password })}
-          />
+            onChangeText={(password) => setForm({ ...form, password })} />
 
           <CustomButton title={isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"} onPress={onSignInPress} disabled={isSubmitting} className="mt-6" />
 
           {/* Kỹ thuật viên dùng tài khoản do admin cấp, đăng nhập ngay tại màn hình này */}
           <Link href={"/(auth)/sign-up"}
-            className="text-lg text-center text-general-200 mt-10">Chưa có tài khoản
-            <Text className="text-blue-500"> Đăng ký</Text>
+            className="text-lg text-center text-general-200 mt-10 font-jakarta">
+            Chưa có tài khoản
+            <Text className="text-blue-500 font-jakarta-semibold"> Đăng ký</Text>
           </Link>
         </View>
       </View>
-    </ScrollView>
+    </KeyboardScrollView>
   );
 };
 

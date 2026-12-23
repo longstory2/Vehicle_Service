@@ -74,7 +74,6 @@ export const serviceEstimatedPrices: Record<string, number> = {
     other: 0,
 };
 
-
 export const data = {
     popularServices,
     serviceCategories,

@@ -71,7 +71,7 @@ export type BookingDetails = {
     mileage: string;
     description: string;
     estimatedPrice: number;
-    paymentMethod: "cash" | "momo" | "vnpay";
+    paymentMethod: "cash" | "vnpay";
 };
 
 export type TechnicianCandidate = {
@@ -111,6 +111,7 @@ export const useBooking = (details: BookingDetails) => {
         addressSuggestions,
         handlePickupAddressChange,
         setPickupLocationFromCoordinates,
+        setPickupLocationFromMapCoordinates,
         searchPickupLocation,
         selectAddressSuggestion,
     } = useLocationSearch();
@@ -403,7 +404,9 @@ export const useBooking = (details: BookingDetails) => {
         setSelectedTechnicianId,
         isCandidateModalVisible,
         closeCandidateModal: () => {
-            if (activeOrder?.offers?.at(-1)?.response === "REJECTED") return;
+            // Đang phải chọn lại kỹ thuật viên thì không cho đóng (kể cả nút Back của Android)
+            const last = activeOrder?.offers?.at(-1)?.response;
+            if (last === "REJECTED" || last === "EXPIRED") return;
             setIsCandidateModalVisible(false);
         },
         selectTechnician,
@@ -419,6 +422,7 @@ export const useBooking = (details: BookingDetails) => {
         selectedOption,
         setSelectedOption,
         handlePickupAddressChange,
+        setPickupLocationFromMapCoordinates,
         searchPickupLocation,
         selectAddressSuggestion,
         requestCurrentLocation,
