@@ -159,9 +159,10 @@ export const updateMe = async (req, res) => {
     }
     user.email = normalizedEmail || undefined;
   }
+  // Lưu xe của khách hàng 
   if (vehicles !== undefined) {
     if (!Array.isArray(vehicles) || vehicles.length > 1) {
-      return res.status(400).json({ success: false, message: "Chỉ lưu tối đa 2 xe" });
+      return res.status(400).json({ success: false, message: "Chỉ lưu tối đa 1 xe" });
     }
     user.vehicles = vehicles;
   }
