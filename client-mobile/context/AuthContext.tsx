@@ -6,22 +6,12 @@ import { stopBackgroundLocation } from "../utils/backgroundLocation";
 import { disconnectSocket } from "../utils/socket";
 // Thông tin người dùng server trả về (khớp hàm toPublicUser ở server/src/controllers/authController.js)
 export type UserRole = "customer" | "technician" | "admin";
-
-export type Vehicle = {
-  _id?: string;
-  vehicleType: "motorcycle" | "car";
-  make: string;
-  plate?: string;
-};
-
 export type AuthUser = {
   _id: string;
   fullName: string;
   email?: string;
   phone?: string; // dạng 10 số, ví dụ 0901234567
   role: UserRole;
-  // trong AuthUser
-  vehicles?: Vehicle[];
   technicianApprovalStatus?: "pending" | "approved";
   mustChangePassword?: boolean;
 };
@@ -43,7 +33,7 @@ type AuthContextValue = {
   signUp: (data: SignUpData) => Promise<AuthUser>;
   signUpTechnician: (data: SignUpData) => Promise<AuthUser>;
   signOut: () => Promise<void>;
-  updateProfile: (data: { fullName?: string; phone?: string; email?: string; vehicles?: Vehicle[] }) => Promise<AuthUser>;
+  updateProfile: (data: { fullName?: string; phone?: string; email?: string }) => Promise<AuthUser>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -125,13 +115,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(null);
   };
 
-  // Sửa họ tên / số điện thoại của chính mình
-  const updateProfile = async (data: {
-    fullName?: string;
-    phone?: string;
-    email?: string;
-    vehicles?: Vehicle[];
-  }) => {
+  // Sửa thông tin tài khoản của chính mình
+  const updateProfile = async (data: { fullName?: string; phone?: string; email?: string }) => {
     const updated = await apiRequest<AuthUser>("/auth/me", { method: "PUT", body: data });
     setUser(updated);
     return updated;

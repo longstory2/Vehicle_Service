@@ -2,16 +2,15 @@ import KeyboardScrollView from "../../../../components/KeyboardScrollView";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, ScrollView, Text, TouchableOpacity, View, } from "react-native";
 import CustomButton from "../../../../components/CustomButton";
-import { serviceCategories, vehicleTypes, type CatalogOption } from "../../../../constants/data";
+import { car, motorbike, serviceCategories, vehicleMakes, vehicleTypes, type CatalogOption, } from "../../../../constants/data";
 import { images } from "../../../../constants/index";
 import { icons } from "../../../../constants/icon";
 import { router } from "expo-router";
 import { FormInput } from "../../../../components/InputField";
 import CustomerTabBar from "../../../../components/CustomerTabBar";
 import { apiRequest } from "../../../../utils/api";
-import { useAuth, type Vehicle } from "../../../../context/AuthContext";
-type ServiceCategory = (typeof serviceCategories)[number];
 
+type ServiceCategory = (typeof serviceCategories)[number];
 type FormValues = Record<string, string>;
 
 // Các phương thức thanh toán
@@ -33,8 +32,6 @@ type ServiceRecord = {
 const DEFAULT_SERVICE_NAME = "Kiểm tra, chẩn đoán tại chỗ";
 
 const ServiceScreen = () => {
-    const { user } = useAuth();
-
     // ===== 1. Trạng thái =====
     const [activeCategory, setActiveCategory] = useState<ServiceCategory | null>(null); // khác null = form đang mở
     const [values, setValues] = useState<FormValues>({});
@@ -60,6 +57,12 @@ const ServiceScreen = () => {
         ? values.serviceId
         : defaultService?._id ?? "";
     const selectedService = compatibleServices.find((item) => item._id === selectedServiceId);
+    const compatibleMakes = values.vehicleType === "motorcycle"
+        ? motorbike
+        : values.vehicleType === "car"
+            ? car
+            : vehicleMakes;
+
     // ===== 3. Tải danh sách dịch vụ =====
     useEffect(() => {
         let isCurrent = true; // tránh cập nhật khi màn hình đã đóng
@@ -86,14 +89,9 @@ const ServiceScreen = () => {
     }, [reloadServices]);
 
     // ===== 4. Xử lý form =====
-    const vehicleValues = (vehicle?: Vehicle): FormValues =>
-        vehicle
-            ? { vehicleType: vehicle.vehicleType, vehicleMake: vehicle.make, plate: vehicle.plate ?? "" }
-            : {};
-
     const openForm = (category: ServiceCategory) => {
         setActiveCategory(category);
-        setValues({ paymentMethod: "cash", ...vehicleValues(user?.vehicles?.[0]) });
+        setValues({ paymentMethod: "cash" });
         setOpenDropdown(null);
     };
 
@@ -150,7 +148,7 @@ const ServiceScreen = () => {
         const params = {
             categoryId: activeCategory.id,
             vehicleTypeId: values.vehicleType,
-            vehicleMakeId: values.vehicleMake.trim(),
+            vehicleMakeId: values.vehicleMake,
             plate: values.plate.trim(),
             serviceId: service._id,
             serviceName: service.name,
@@ -306,28 +304,6 @@ const ServiceScreen = () => {
                                 </TouchableOpacity>
                             </View>
 
-                            {(user?.vehicles?.length ?? 0) > 1 ? (
-                                <View className="mb-3 flex-row flex-wrap gap-2">
-                                    {user?.vehicles?.map((vehicle) => (
-                                        <TouchableOpacity
-                                            key={vehicle._id ?? `${vehicle.vehicleType}-${vehicle.make}-${vehicle.plate}`}
-                                            onPress={() =>
-                                                setValues((current) => ({
-                                                    ...current,
-                                                    ...vehicleValues(vehicle),
-                                                    serviceId: "", // xe khác loại thì chọn lại dịch vụ
-                                                }))
-                                            }
-                                            className={`rounded-full border px-3 py-2 ${values.vehicleType === vehicle.vehicleType && values.vehicleMake === vehicle.make && values.plate === vehicle.plate ? "border-[#1677a8] bg-[#eaf7fc]" : "border-neutral-200"}`}>
-                                            <Text className="text-black font-jakarta">
-                                                {vehicle.vehicleType === "car" ? "Ô tô" : "Xe máy"} · {vehicle.make}
-                                                {vehicle.plate ? ` · ${vehicle.plate}` : ""}
-                                            </Text>
-                                        </TouchableOpacity>
-                                    ))}
-                                </View>
-                            ) : null}
-
                             <KeyboardScrollView fit
                                 keyboardShouldPersistTaps="handled"
                                 showsVerticalScrollIndicator={false}
@@ -390,12 +366,7 @@ const ServiceScreen = () => {
                                         {renderSelect("paymentMethod", "Phương thức thanh toán", paymentMethods)}
                                     </>
                                 ) : null}
-                                <FormInput
-                                    label="Hãng xe"
-                                    required
-                                    value={values.vehicleMake || ""}
-                                    onChangeText={(value) => updateValue("vehicleMake", value)}
-                                    placeholder="Nhập hãng xe" />
+                                {renderSelect("vehicleMake", "Hãng xe", compatibleMakes)}
                                 <FormInput
                                     label="Biển số xe"
                                     required
