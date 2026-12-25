@@ -57,6 +57,7 @@ export const FormInput = ({
   placeholder,
   multiline = false,
   keyboardType = "default",
+  autoCapitalize,
 }: {
   label: string;
   required?: boolean;
@@ -64,7 +65,8 @@ export const FormInput = ({
   onChangeText: (text: string) => void;
   placeholder: string;
   multiline?: boolean;
-  keyboardType?: "default" | "phone-pad" | "numeric";
+  keyboardType?: "default" | "phone-pad" | "numeric" | "email-address";
+  autoCapitalize?: TextInputProps["autoCapitalize"];
 }) => (
   <View className="mb-3">
     {/* Nhãn */}
@@ -77,6 +79,7 @@ export const FormInput = ({
       placeholder={placeholder}
       placeholderTextColor="#929292"
       keyboardType={keyboardType}
+      autoCapitalize={autoCapitalize}
       multiline={multiline}
       textAlignVertical={multiline ? "top" : "center"}
       // Ô nhập
