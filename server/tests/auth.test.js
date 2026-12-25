@@ -43,6 +43,19 @@ describe("Xác thực và phân quyền", () => {
     assert.equal(res.body.message, "Sai tài khoản hoặc mật khẩu");
   });
 
+  it("cập nhật tên, số điện thoại và email trong hồ sơ cá nhân", async () => {
+    const { token } = await createUser({ phone: "0912345678" });
+    const res = await request(app)
+      .put("/api/auth/me")
+      .set(auth(token))
+      .send({ fullName: "Tên mới", phone: "0987654321", email: "NEW@TEST.LOCAL" });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.fullName, "Tên mới");
+    assert.equal(res.body.data.phone, "0987654321");
+    assert.equal(res.body.data.email, "new@test.local");
+  });
+
   it("tài khoản bị khóa không đăng nhập được (403) và token cũ hết hiệu lực (401)", async () => {
     const { user, token } = await createUser({ email: "khoa@test.local", password: "Dung@123" });
     user.isLocked = true;
