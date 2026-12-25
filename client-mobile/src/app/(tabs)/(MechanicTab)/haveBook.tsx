@@ -226,33 +226,54 @@ const HaveBookScreen = () => {
                             </Text>
 
                             <Text className="font-jakarta">
-                                Khách hàng: {item.customerId?.fullName ?? "Khách hàng"}
-                            </Text>
-                            {item.customerId?.phone ? (
-                                <Text className="font-jakarta">Số điện thoại: {item.customerId.phone}</Text>
-                            ) : null}
-                            <Text className="font-jakarta">
-                                Thời gian đặt: {new Date(item.createdAt).toLocaleString("vi-VN")}
+                                <Text className="font-jakarta-bold">Khách hàng:</Text>
+                                {item.customerId?.fullName ?? "Khách hàng"}
                             </Text>
 
-                            <Text className="font-jakarta">Địa chỉ: {item.address}</Text>
+                            {item.customerId?.phone ? (
+                                <Text className="font-jakarta">
+                                    <Text className="font-jakarta-bold">Số điện thoại:</Text>
+                                    {item.customerId.phone}
+                                </Text>
+                            ) : null}
+
+                            <Text className="font-jakarta">
+                                <Text className="font-jakarta-bold">Thời gian đặt:</Text>
+                                {new Date(item.createdAt).toLocaleString("vi-VN")}
+                            </Text>
+
+                            <Text className="font-jakarta">
+                                <Text className="font-jakarta-bold">Địa chỉ:</Text>
+                                {item.address}
+                            </Text>
 
                             {details.vehicleType || details.vehicleMake ? (
                                 <Text className="font-jakarta">
-                                    Xe: {[details.vehicleType, details.vehicleMake]
+                                    <Text className="font-jakarta-bold">Xe:</Text>
+                                    {[details.vehicleType, details.vehicleMake]
                                         .filter(Boolean)
                                         .join(" - ")}
                                 </Text>
                             ) : null}
 
-                            {details.plate ? <Text className="font-jakarta">Biển số: {details.plate}</Text> : null}
+                            {details.plate ? (
+                                <Text className="font-jakarta">
+                                    <Text className="font-jakarta-bold">Biển số:</Text>
+                                    {details.plate}
+                                </Text>
+                            ) : null}
+
                             {details.description ? (
-                                <Text className="font-jakarta">Mô tả: {details.description}</Text>
+                                <Text className="font-jakarta">
+                                    <Text className="font-jakarta-bold">Mô tả:</Text>
+                                    {details.description}
+                                </Text>
                             ) : null}
 
                             <Text className="font-jakarta-bold">
                                 Ước tính: {item.estimatedPrice.toLocaleString("vi-VN")} VND
                             </Text>
+
                             {remainingSeconds !== null ? (
                                 <Text className={offerExpired ? "font-jakarta-bold text-[#b42318]" : "font-jakarta-semibold text-[#b54708]"}>
                                     {offerExpired
@@ -260,6 +281,7 @@ const HaveBookScreen = () => {
                                         : `Vui lòng phản hồi trong ${remainingSeconds} giây`}
                                 </Text>
                             ) : null}
+
                             <View className="mt-1 flex-row gap-2.5">
                                 <Pressable
                                     accessibilityRole="button"
