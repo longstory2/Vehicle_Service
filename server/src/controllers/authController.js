@@ -10,7 +10,6 @@ const toPublicUser = (user) => ({
   email: user.email,
   phone: user.phone,
   role: user.role,
-  vehicles: user.vehicles ?? [],
   technicianApprovalStatus: user.technicianApprovalStatus,
   mustChangePassword: user.mustChangePassword,
 });
@@ -132,10 +131,10 @@ export const getMe = async (req, res) => {
   res.json({ success: true, data: toPublicUser(req.user) });
 };
 
-// PUT /api/auth/me - Người dùng tự sửa hồ sơ cá nhân (cần token)
+// PUT /api/auth/me - Người dùng tự sửa thông tin cá nhân (cần token)
 // Gửi trường nào thì chỉ cập nhật trường đó.
 export const updateMe = async (req, res) => {
-  const { fullName, phone, email, vehicles } = req.body;
+  const { fullName, phone, email } = req.body;
   const user = req.user;
 
   if (fullName !== undefined) {
@@ -146,12 +145,17 @@ export const updateMe = async (req, res) => {
   }
 
   if (phone !== undefined) {
-    const normalizedPhone = normalizePhone(phone);
-    if (!normalizedPhone) {
-      return res.status(400).json({ success: false, message: "Số điện thoại không hợp lệ" });
+    if (!String(phone).trim()) {
+      user.phone = undefined;
+    } else {
+      const normalizedPhone = normalizePhone(phone);
+      if (!normalizedPhone) {
+        return res.status(400).json({ success: false, message: "Số điện thoại không hợp lệ" });
+      }
+      user.phone = normalizedPhone;
     }
-    user.phone = normalizedPhone;
   }
+
   if (email !== undefined) {
     const normalizedEmail = String(email).trim().toLowerCase();
     if (normalizedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
@@ -159,13 +163,7 @@ export const updateMe = async (req, res) => {
     }
     user.email = normalizedEmail || undefined;
   }
-  // Lưu xe của khách hàng 
-  if (vehicles !== undefined) {
-    if (!Array.isArray(vehicles) || vehicles.length > 1) {
-      return res.status(400).json({ success: false, message: "Chỉ lưu tối đa 1 xe" });
-    }
-    user.vehicles = vehicles;
-  }
+
   if (!user.phone && !user.email) {
     return res.status(400).json({
       success: false,
