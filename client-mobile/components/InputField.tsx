@@ -119,7 +119,7 @@ export const AccountField = ({
         keyboardType={keyboardType}
         autoCapitalize="none"
         maxLength={keyboardType === "phone-pad" ? 16 : undefined} />
-      {!editable && <Image source={icons.lock} className="ml-2 h-5 w-5 opacity-40" resizeMode="contain" />}
+      {!editable}
     </View>
   </View>
 );
