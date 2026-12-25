@@ -10,6 +10,7 @@ const toPublicUser = (user) => ({
   email: user.email,
   phone: user.phone,
   role: user.role,
+  vehicles: user.vehicles ?? [],
   technicianApprovalStatus: user.technicianApprovalStatus,
   mustChangePassword: user.mustChangePassword,
 });
@@ -131,10 +132,10 @@ export const getMe = async (req, res) => {
   res.json({ success: true, data: toPublicUser(req.user) });
 };
 
-// PUT /api/auth/me - Người dùng tự sửa họ tên, số điện thoại (cần token)
-// Body: { "fullName": "...", "phone": "..." } - gửi trường nào thì sửa trường đó
+// PUT /api/auth/me - Người dùng tự sửa hồ sơ cá nhân (cần token)
+// Gửi trường nào thì chỉ cập nhật trường đó.
 export const updateMe = async (req, res) => {
-  const { fullName, phone } = req.body;
+  const { fullName, phone, email, vehicles } = req.body;
   const user = req.user;
 
   if (fullName !== undefined) {
@@ -150,6 +151,25 @@ export const updateMe = async (req, res) => {
       return res.status(400).json({ success: false, message: "Số điện thoại không hợp lệ" });
     }
     user.phone = normalizedPhone;
+  }
+  if (email !== undefined) {
+    const normalizedEmail = String(email).trim().toLowerCase();
+    if (normalizedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({ success: false, message: "Email không hợp lệ" });
+    }
+    user.email = normalizedEmail || undefined;
+  }
+  if (vehicles !== undefined) {
+    if (!Array.isArray(vehicles) || vehicles.length > 5) {
+      return res.status(400).json({ success: false, message: "Chỉ lưu tối đa 5 xe" });
+    }
+    user.vehicles = vehicles;
+  }
+  if (!user.phone && !user.email) {
+    return res.status(400).json({
+      success: false,
+      message: "Tài khoản cần có ít nhất số điện thoại hoặc email",
+    });
   }
 
   await user.save(); // save() chạy lại kiểm tra dữ liệu và ràng buộc trùng
