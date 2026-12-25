@@ -20,6 +20,13 @@ const LeafletMap = ({
   const lastTechnicianLocationRef = useRef(null);
   const [isMapReady, setIsMapReady] = useState(false);
 
+  // Chỉ màn chọn địa chỉ mới cho kéo ghim
+  const canPickLocation = Boolean(onPickLocation);
+  useEffect(() => {
+    if (!isMapReady) return;
+    webViewRef.current?.injectJavaScript(`window.setPickupDraggable(${canPickLocation}); true;`);
+  }, [isMapReady, canPickLocation]);
+
   // Chờ Leaflet khởi tạo xong rồi mới gửi tọa độ từ form sang WebView.
   useEffect(() => {
     if (!isMapReady) return;
@@ -149,12 +156,18 @@ const LeafletMap = ({
           conAnchor: [22, 22],
           });
 
+        var canDragPickup = false;
+        window.setPickupDraggable = function(value) {
+          canDragPickup = value;
+          if (pickupMarker) pickupMarker.dragging[value ? 'enable' : 'disable']();
+        };
+
         window.showPickupLocation = function(latitude, longitude, label) {
           var coordinates = [latitude, longitude];
           if (pickupMarker) {
             pickupMarker.setLatLng(coordinates);
           } else {
-            pickupMarker = L.marker(coordinates, { draggable: ${Boolean(onPickLocation)} }).addTo(map);
+            pickupMarker = L.marker(coordinates, { draggable: canDragPickup }).addTo(map);
             pickupMarker.on('dragend', function() {
               var point = pickupMarker.getLatLng();
               window.ReactNativeWebView.postMessage(JSON.stringify({

@@ -88,7 +88,7 @@ const TechSignUp = () => {
           <InputField
             label="Số điện thoại"
             placeholder="Nhập số điện thoại"
-            icon={icons.person}
+            icon={icons.phone}
             value={form.phone}
             onChangeText={(phone) => setForm({ ...form, phone })}
             keyboardType="phone-pad"
@@ -96,7 +96,7 @@ const TechSignUp = () => {
           <InputField
             label="Email"
             placeholder="Nhập email"
-            icon={icons.person}
+            icon={icons.email}
             value={form.email}
             onChangeText={(email) => setForm({ ...form, email })}
             keyboardType="email-address"
