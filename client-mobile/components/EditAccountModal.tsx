@@ -109,11 +109,11 @@ const EditAccountModal = () => {
                             keyboardShouldPersistTaps="handled"
                             showsVerticalScrollIndicator={false}>
                             <FormInput
-                                label="Tên tài khoản"
+                                label="Họ và tên"
                                 required
                                 value={fullName}
                                 onChangeText={setFullName}
-                                placeholder="Nhập tên tài khoản" />
+                                placeholder="Nhập họ và tên" />
                             <FormInput
                                 label="Số điện thoại"
                                 value={phone}
