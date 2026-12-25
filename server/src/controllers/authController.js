@@ -160,8 +160,8 @@ export const updateMe = async (req, res) => {
     user.email = normalizedEmail || undefined;
   }
   if (vehicles !== undefined) {
-    if (!Array.isArray(vehicles) || vehicles.length > 5) {
-      return res.status(400).json({ success: false, message: "Chỉ lưu tối đa 5 xe" });
+    if (!Array.isArray(vehicles) || vehicles.length > 1) {
+      return res.status(400).json({ success: false, message: "Chỉ lưu tối đa 2 xe" });
     }
     user.vehicles = vehicles;
   }
