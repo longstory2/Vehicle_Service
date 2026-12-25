@@ -11,11 +11,11 @@ import { Redirect, router, useFocusEffect } from "expo-router";
 import { useAuth } from "../../../../context/AuthContext";
 import { AccountField } from "../../../../components/InputField";
 import BackButton from "../../../../components/BackButton";
-import { normalizeVietnamPhoneNumber } from "../../../../utils/auth";
-import { confirmAction, showAlert } from "../../../../utils/notify";
+import { confirmAction } from "../../../../utils/notify";
 import ChangePasswordModal from "../../../../components/ChangePasswordModal";
 import { apiRequest } from "../../../../utils/api";
 import UserAvatar from "../../../../components/UserAvatar";
+import ProfileEditModal from "../../../../components/ProfileEditModal";
 
 type TechnicianRating = {
     ratingAvg: number;
@@ -35,9 +35,8 @@ const SPECIALTY_LABELS: Record<TechnicianProfile["specialty"], string> = {
 const Account = () => {
     const insets = useSafeAreaInsets(); // chừa đúng phần tai thỏ / thanh trạng thái
     // ===== 1. Trạng thái =====
-    const { isLoaded, isSignedIn, user, signOut, updateProfile } = useAuth();
-    const [phoneNumberDraft, setPhoneNumberDraft] = useState<string | null>(null);
-    const [isSaving, setIsSaving] = useState(false);
+    const { isLoaded, isSignedIn, user, signOut } = useAuth();
+    const [isEditVisible, setIsEditVisible] = useState(false);
     const [rating, setRating] = useState<TechnicianRating | null>(null);
     const [ratingError, setRatingError] = useState("");
     const [isLoadingRating, setIsLoadingRating] = useState(true);
@@ -49,8 +48,6 @@ const Account = () => {
     const savedPhone = user?.phone ?? "";
     const email = user?.email ?? "";
     const fullName = user?.fullName?.trim() || "Tên chưa cập nhật";
-
-    const phoneNumber = phoneNumberDraft ?? savedPhone;
 
     // ===== 2. Tải hồ sơ và điểm uy tín mỗi khi mở màn hình =====
     useFocusEffect(
@@ -104,35 +101,7 @@ const Account = () => {
     if (!isLoaded) return null;
     if (!isSignedIn || !user) return <Redirect href="/(auth)/sign-in" />;
 
-    const hasPhoneChanges = phoneNumber.trim() !== savedPhone;
-
-    // ===== 3. Lưu số điện thoại và đăng xuất =====
-    const handleSavePhone = async () => {
-        const normalizedPhone = normalizeVietnamPhoneNumber(phoneNumber);
-        if (!normalizedPhone) {
-            showAlert(
-                "Số điện thoại không hợp lệ",
-                "Vui lòng nhập số điện thoại di động Việt Nam gồm 10 số.",
-            );
-            return;
-        }
-
-        setIsSaving(true);
-        try {
-            // PUT /api/auth/me: server chuẩn hóa và lưu số điện thoại
-            await updateProfile({ phone: phoneNumber });
-            setPhoneNumberDraft(null);
-            showAlert("Đã lưu", "Số điện thoại của bạn đã được cập nhật.");
-        } catch (error) {
-            showAlert(
-                "Không thể lưu thông tin",
-                error instanceof Error ? error.message : "Vui lòng thử lại.",
-            );
-        } finally {
-            setIsSaving(false);
-        }
-    };
-
+    // ===== 3. Đăng xuất =====
     const handleSignOut = () => {
         // Đăng xuất JWT: chỉ xóa token trên máy, không cần gọi server
         confirmAction("Đăng xuất", "Bạn có chắc muốn đăng xuất khỏi tài khoản?", "Đăng xuất", async () => {
@@ -178,22 +147,8 @@ const Account = () => {
             <View className="mt-6">
                 <AccountField
                     label="Số điện thoại"
-                    value={phoneNumber}
-                    onChangeText={setPhoneNumberDraft}
-                    editable
-                    keyboardType="phone-pad"
+                    value={savedPhone || "Chưa có số điện thoại"}
                     accessibilityLabel="Số điện thoại" />
-                {hasPhoneChanges && (
-                    <Pressable
-                        accessibilityRole="button"
-                        className={`mb-3 items-center rounded-lg bg-[#a9e1ff] py-3 ${isSaving ? "opacity-50" : ""}`}
-                        disabled={isSaving}
-                        onPress={handleSavePhone}>
-                        <Text className="text-black font-jakarta-semibold">
-                            {isSaving ? "Đang lưu..." : "Lưu thay đổi"}
-                        </Text>
-                    </Pressable>
-                )}
                 <AccountField
                     label="Email"
                     value={email || "Chưa có email"}
@@ -218,7 +173,15 @@ const Account = () => {
                     </Text>
                 )}
 
-                <ChangePasswordModal />
+                <View className="mt-4 flex-row items-center justify-between">
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => setIsEditVisible(true)}
+                        className="py-1">
+                        <Text className="text-base font-jakarta-semibold text-[#1677a8]">Sửa thông tin</Text>
+                    </Pressable>
+                    <ChangePasswordModal triggerClassName="py-1" />
+                </View>
             </View>
 
             {/* Đăng xuất */}
@@ -228,6 +191,10 @@ const Account = () => {
                 onPress={handleSignOut}>
                 <Text className="text-[#b42318] font-jakarta-semibold">Đăng xuất</Text>
             </Pressable>
+            <ProfileEditModal
+                visible={isEditVisible}
+                onClose={() => setIsEditVisible(false)}
+                includeVehicles={false} />
         </KeyboardScrollView>
     );
 };

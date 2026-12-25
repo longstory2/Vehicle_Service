@@ -11,7 +11,7 @@ import {
 import { apiRequest } from "../utils/api";
 import { showAlert } from "../utils/notify";
 
-const ChangePasswordModal = () => {
+const ChangePasswordModal = ({ triggerClassName = "self-end py-1" }: { triggerClassName?: string }) => {
     //Các trạng thái 
     const [isVisible, setIsVisible] = useState(false);
     const [currentPassword, setCurrentPassword] = useState("");
@@ -75,7 +75,7 @@ const ChangePasswordModal = () => {
             <Pressable
                 accessibilityRole="button"
                 onPress={() => setIsVisible(true)}
-                className="self-end py-1">
+                className={triggerClassName}>
                 <Text className="text-base font-jakarta-semibold text-[#1677a8]">Đổi mật khẩu</Text>
             </Pressable>
 

@@ -3,7 +3,6 @@ import { Alert } from "react-native";
 import { router } from "expo-router";
 import {
     serviceCategories,
-    spareParts,
     vehicleMakes,
     vehicleTypes,
 } from "../constants/data";
@@ -157,17 +156,17 @@ export const useBooking = (details: BookingDetails) => {
 
     const buildOrderPayload = () => {
         const selectedCategory = serviceCategories.find((item) => item.id === details.categoryId);
-        const selectedSparePart = spareParts.find((item) => item.id === details.sparePartId);
 
         return {
             serviceDetails: {
                 category: selectedCategory?.title ?? "",
                 serviceName: details.serviceName,
-                sparePart: selectedSparePart?.label ?? "",
+                sparePart: details.categoryId === "parts" ? details.serviceName : "",
                 vehicleType:
                     vehicleTypes.find((item) => item.id === details.vehicleTypeId)?.label ?? "",
                 vehicleMake:
-                    vehicleMakes.find((item) => item.id === details.vehicleMakeId)?.label ?? "",
+                    vehicleMakes.find((item) => item.id === details.vehicleMakeId)?.label
+                    ?? details.vehicleMakeId,
                 plate: details.plate,
                 mileage: details.mileage,
                 description: details.description,
