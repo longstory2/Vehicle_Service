@@ -1,7 +1,7 @@
 // Khách: chọn vị trí, chọn kỹ thuật viên, theo dõi đơn
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, TextInput, View, Image, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { serviceCategories, serviceEstimatedPrices, spareParts, vehicleMakes, vehicleTypes, } from "../../../../constants/data";
+import { serviceCategories, serviceEstimatedPrices, vehicleMakes, vehicleTypes } from "../../../../constants/data";
 import LeafletMap from "../../../../components/LeafletMap";
 import { icons } from "../../../../constants/icon";
 import DraggableOrderSheet from "../../../../components/DraggableOrderSheet";
@@ -75,13 +75,11 @@ const BookScreen = () => {
     // Mặc định là tiền mặt
     const paymentMethod = routePaymentMethod === "vnpay" ? "vnpay" : "cash";
     const selectedCategory = serviceCategories.find((item) => item.id === categoryId);
-    const selectedSparePart = spareParts.find((item) => item.id === sparePartId);
     const selectedPrice = Number(routePrice);
-    // Thứ tự ưu tiên giá: tham số → giá phụ tùng → giá theo loại dịch vụ → 0
+    // Thứ tự ưu tiên giá: tham số → giá theo loại dịch vụ → 0
     const estimatedPrice = routePrice !== "" && Number.isFinite(selectedPrice)
         ? selectedPrice
-        : selectedSparePart?.estimatedPrice
-        ?? serviceEstimatedPrices[categoryId]
+        : serviceEstimatedPrices[categoryId]
         ?? 0;
 
     // ===== 2. Trạng thái và hành động của đơn =====
@@ -129,7 +127,6 @@ const BookScreen = () => {
     const serviceRows = [
         { label: "Loại dịch vụ", value: selectedCategory?.title ?? "Chưa có loại dịch vụ" },
         ...(serviceName ? [{ label: "Dịch vụ cần thực hiện", value: serviceName }] : []),
-        ...(selectedSparePart ? [{ label: "Phụ tùng", value: selectedSparePart.label }] : []),
         ...(mileage ? [{ label: "Số Km hiện tại", value: `${mileage} km` }] : []),
         { label: "Mô tả", value: description || "Chưa có mô tả" },
     ];
@@ -146,7 +143,8 @@ const BookScreen = () => {
         },
         {
             label: "Hãng xe",
-            value: vehicleMakes.find((item) => item.id === vehicleMakeId)?.label ?? "Chưa có hãng xe",
+            value: vehicleMakes.find((item) => item.id === vehicleMakeId)?.label
+                ?? (vehicleMakeId || "Chưa có hãng xe"),
         },
         {
             label: "Biển số xe",

@@ -47,7 +47,6 @@ export const car: CatalogOption[] = [
     { id: "bmw", label: "BMW" },
     { id: "lexus", label: "Lexus" },
     { id: "suzuki", label: "Suzuki" },
-    { id: "peugeot", label: "Peugeot" },
 ];
 
 // A combined list keeps existing booking screens able to resolve a selected make ID.
@@ -60,14 +59,6 @@ export type SparePartOption = CatalogOption & {
     estimatedPrice: number;
 };
 
-export const spareParts: SparePartOption[] = [
-    { id: "motorcycle-tire", label: "Lốp xe máy", vehicleTypeIds: ["motorcycle"], estimatedPrice: 75000 },
-    { id: "car-tire", label: "Lốp xe ô tô", vehicleTypeIds: ["car"], estimatedPrice: 900000 },
-    { id: "engine-oil", label: "Dầu nhớt", vehicleTypeIds: ["motorcycle", "car"], estimatedPrice: 150000 },
-    { id: "battery", label: "Ắc quy", vehicleTypeIds: ["motorcycle", "car"], estimatedPrice: 350000 },
-    { id: "brake", label: "Phanh", vehicleTypeIds: ["motorcycle", "car"], estimatedPrice: 220000 },
-    { id: "other", label: "Khác", vehicleTypeIds: ["motorcycle", "car"], estimatedPrice: 0 },
-];
 
 export const serviceEstimatedPrices: Record<string, number> = {
     repair: 150000,
@@ -81,6 +72,5 @@ export const data = {
     vehicleMakes,
     motorbike,
     car,
-    spareParts,
     serviceEstimatedPrices,
 };
