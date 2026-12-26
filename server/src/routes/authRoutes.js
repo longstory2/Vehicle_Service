@@ -16,7 +16,7 @@ router.post("/register", register); // POST /api/auth/register (khách hàng t�
 router.post("/register-technician", registerTechnician); // POST /api/auth/register-technician (gửi hồ sơ chờ duyệt)
 router.post("/login", login); //       POST /api/auth/login    (ai cũng gọi được)
 router.get("/me", protect, getMe); //  GET  /api/auth/me       (phải có token)
-router.put("/me", protect, updateMe); // PUT /api/auth/me      (sửa họ tên, số điện thoại)
+router.put("/me", protect, updateMe); // PUT /api/auth/me (sửa hồ sơ cá nhân)
 router.put("/change-password", protect, changePassword); // PUT  /api/auth/change-password (đổi mật khẩu)
 router.put("/push-token", protect, updatePushToken); // PUT /api/auth/push-token (app gửi push token)
 

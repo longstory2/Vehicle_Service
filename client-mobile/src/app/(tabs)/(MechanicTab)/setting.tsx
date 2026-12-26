@@ -15,7 +15,7 @@ import { confirmAction } from "../../../../utils/notify";
 import ChangePasswordModal from "../../../../components/ChangePasswordModal";
 import { apiRequest } from "../../../../utils/api";
 import UserAvatar from "../../../../components/UserAvatar";
-import EditAccountModal from "../../../../components/EditAccountModal";
+import ProfileEditModal from "../../../../components/ProfileEditModal";
 
 type TechnicianRating = {
     ratingAvg: number;
@@ -36,6 +36,7 @@ const Account = () => {
     const insets = useSafeAreaInsets(); // chừa đúng phần tai thỏ / thanh trạng thái
     // ===== 1. Trạng thái =====
     const { isLoaded, isSignedIn, user, signOut } = useAuth();
+    const [isEditVisible, setIsEditVisible] = useState(false);
     const [rating, setRating] = useState<TechnicianRating | null>(null);
     const [ratingError, setRatingError] = useState("");
     const [isLoadingRating, setIsLoadingRating] = useState(true);
@@ -172,9 +173,14 @@ const Account = () => {
                     </Text>
                 )}
 
-                <View className="mt-2 flex-row items-center justify-between">
-                    <EditAccountModal />
-                    <ChangePasswordModal />
+                <View className="mt-4 flex-row items-center justify-between">
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => setIsEditVisible(true)}
+                        className="py-1">
+                        <Text className="text-base font-jakarta-semibold text-[#1677a8]">Sửa thông tin</Text>
+                    </Pressable>
+                    <ChangePasswordModal triggerClassName="py-1" />
                 </View>
             </View>
 
@@ -185,6 +191,10 @@ const Account = () => {
                 onPress={handleSignOut}>
                 <Text className="text-[#b42318] font-jakarta-semibold">Đăng xuất</Text>
             </Pressable>
+            <ProfileEditModal
+                visible={isEditVisible}
+                onClose={() => setIsEditVisible(false)}
+                includeVehicles={false} />
         </KeyboardScrollView>
     );
 };

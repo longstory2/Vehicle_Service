@@ -16,6 +16,16 @@ Sau khi phê duyệt, kỹ thuật viên có thể đăng nhập từ màn hình
 viên trong ứng dụng mobile. Dữ liệu hồ sơ được lưu trong cơ sở dữ liệu của server;
 Admin Web đọc và cập nhật dữ liệu qua API, không ghi vào thư mục `admin-web`.
 
+## Cập nhật hồ sơ người dùng
+
+`PUT /api/auth/me` (Bearer token) cập nhật từng trường được gửi trong request:
+`fullName`, `phone`, `email` và `vehicles`. Email được chuẩn hóa chữ thường và
+phải hợp lệ nếu không để trống; tài khoản phải còn ít nhất một email hoặc số điện
+thoại. Email và số điện thoại đã được tài khoản khác sử dụng sẽ bị từ chối.
+
+`vehicles` là danh sách tối đa 5 xe, mỗi xe có `vehicleType` (`motorcycle` hoặc
+`car`) và `make`. `plate` không bắt buộc; khi không gửi, server lưu chuỗi rỗng.
+
 ## Luồng đơn sửa xe
 
 Đơn hàng được lưu trong collection `orders`. Luồng trạng thái mới:
